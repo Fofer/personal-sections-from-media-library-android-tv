@@ -57,7 +57,7 @@ class CardPresenter(private val continueRow: Boolean = false) : Presenter() {
                 card.titleText = Format.cardTitle(item)
                 card.contentText = Format.cardDetail(c, item)
                 markLink(card, Playback.isStrmLink(item))
-                markKept(card, item.kind != Kind.COLLECTION && Hidden.isKept(c, item))
+                markCard(card, item.kind != Kind.COLLECTION && Hidden.isKept(c, item), Format.playedFraction(c, item))
                 card.mainImage = ph
                 card.mainImageView?.load(imageFor(item)) {
                     crossfade(true)
@@ -73,7 +73,7 @@ class CardPresenter(private val continueRow: Boolean = false) : Presenter() {
                 card.titleText = "See all"
                 card.contentText = if (item.count == 1) "1 title" else "${item.count} titles"
                 markLink(card, false)
-                markKept(card, false)
+                markCard(card, false, null)
                 card.mainImageView?.dispose()
                 card.mainImage = ContextCompat.getDrawable(c, android.R.drawable.ic_menu_more)
                 noMenu(card)
@@ -85,7 +85,7 @@ class CardPresenter(private val continueRow: Boolean = false) : Presenter() {
                 card.titleText = item.title
                 card.contentText = item.detail
                 markLink(card, false)
-                markKept(card, false)
+                markCard(card, false, null)
                 card.mainImageView?.dispose()
                 val icon = when (item.action) {
                     Action.REFRESH, Action.RETRY, Action.RECHECK -> android.R.drawable.ic_popup_sync
@@ -142,14 +142,25 @@ class CardPresenter(private val continueRow: Boolean = false) : Presenter() {
     }
 
     /**
-     * Titles set to Always show get a small pushpin in the picture's top right corner, drawn
-     * over the picture (so the picture loading in doesn't remove it). Cards are reused while
+     * Drawn over the picture (so the picture loading in doesn't remove it): a small pushpin in
+     * the top right corner for a title set to Always show, and a thin green bar along the
+     * bottom for a part-watched title, as wide as the share played. Cards are reused while
      * scrolling, so others are put back to none.
      */
-    private fun markKept(card: ImageCardView, kept: Boolean) {
+    private fun markCard(card: ImageCardView, kept: Boolean, played: Float?) {
         val v = card.mainImageView ?: return
-        v.foreground = if (kept) ContextCompat.getDrawable(card.context, R.drawable.ic_kept_badge) else null
-        v.foregroundGravity = android.view.Gravity.TOP or android.view.Gravity.END
+        if (!kept && played == null) {
+            v.foreground = null
+            return
+        }
+        val c = card.context
+        v.foregroundGravity = android.view.Gravity.FILL
+        v.foreground = CardOverlay(
+            if (kept) ContextCompat.getDrawable(c, R.drawable.ic_kept_badge) else null,
+            played,
+            Format.dp(c, 4).toFloat(),
+            ContextCompat.getColor(c, R.color.progress_bar),
+        )
     }
 
     /** Keeps the title and detail lines to the card's width, cut off with "…" if longer. */
@@ -166,4 +177,35 @@ class CardPresenter(private val continueRow: Boolean = false) : Presenter() {
         val card = viewHolder.view as ImageCardView
         card.mainImageView?.dispose()
     }
+}
+
+/** The pushpin and the green played bar, drawn over a card's picture. */
+class CardOverlay(
+    private val pin: android.graphics.drawable.Drawable?,
+    private val played: Float?,
+    private val barPx: Float,
+    barColor: Int,
+) : android.graphics.drawable.Drawable() {
+    private val bar = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = barColor }
+    private val track = android.graphics.Paint().apply { color = 0x66000000 }
+
+    override fun draw(canvas: android.graphics.Canvas) {
+        val b = bounds
+        if (played != null) {
+            val top = b.bottom - barPx
+            canvas.drawRect(b.left.toFloat(), top, b.right.toFloat(), b.bottom.toFloat(), track)
+            canvas.drawRect(b.left.toFloat(), top, b.left + b.width() * played, b.bottom.toFloat(), bar)
+        }
+        pin?.let {
+            val w = it.intrinsicWidth
+            val h = it.intrinsicHeight
+            it.setBounds(b.right - w, b.top, b.right, b.top + h)
+            it.draw(canvas)
+        }
+    }
+
+    override fun setAlpha(alpha: Int) {}
+    override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) {}
+    @Deprecated("Deprecated in Java")
+    override fun getOpacity(): Int = android.graphics.PixelFormat.TRANSLUCENT
 }

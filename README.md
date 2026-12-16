@@ -161,6 +161,10 @@ Limits: search only covers what the rows load. Episodes inside a show are found 
 - **Continue Watching** is the first row on home, right under Search. It lists titles that are
   part watched, most recent first (up to 15). In This TV only mode it's what was played on this
   TV. In Shared mode it also picks up titles on home that the server says are part watched.
+- **Played bar:** every card for a part-watched movie, episode or video, on any row or page,
+  has a thin green bar along the bottom of its picture, as wide as the share played (half
+  watched, half the width), like the Channels apps. It goes with the "x min left" line and uses
+  the same position. Watched titles and titles not started have no bar.
 - **Remove from Continue Watching:** press and hold Select on a card in that row. It takes the
   title off the row on this TV only. Its resume spot stays (Resume from still shows on its
   page), and nothing changes on the server. Playing it again later puts it back on the row.

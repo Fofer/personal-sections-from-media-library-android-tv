@@ -54,6 +54,20 @@ object Format {
         else -> "Hide this title"
     }
 
+    /**
+     * How much of a part-watched title has been played, 0 to 1, for the green bar along the
+     * bottom of its card; null when there's no bar (not started, watched, or no length). It uses
+     * the same position and "can resume" rule as the "x min left" line.
+     */
+    fun playedFraction(c: android.content.Context, item: LibraryItem): Float? =
+        if (!item.kind.playable || !Progress.canResume(c, item)) null
+        else barFraction(Progress.position(c, item), item.durationSec)
+
+    /** The bar's share on its own, without Android, for tests. */
+    fun barFraction(positionSec: Double, durationSec: Double): Float? =
+        if (durationSec <= 0 || positionSec <= 0) null
+        else (positionSec / durationSec).toFloat().coerceIn(0.02f, 1f)
+
     /** The words for Reset watch progress, saying how much it covers; null where it isn't offered. */
     fun resetLabel(item: LibraryItem): String? = when (item.kind) {
         Kind.SHOW -> "Reset watch progress for all episodes"
