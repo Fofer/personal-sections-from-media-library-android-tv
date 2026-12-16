@@ -64,6 +64,8 @@ class MainFragment : BrowseSupportFragment() {
         if (isResumed) {
             if (Hidden.version != loadedHidden) {
                 loadedHidden = Hidden.version
+                // Redraw what's on screen now (an Always show pin, a reset), then reload.
+                refreshCards()
                 load(keyChanged = false)
             } else if (loadJob?.isActive != true) {
                 refreshContinue()
@@ -119,7 +121,7 @@ class MainFragment : BrowseSupportFragment() {
                     Toast.makeText(c, "Tailscale isn't installed on this TV.", Toast.LENGTH_LONG).show()
                 }
                 Action.SETTINGS -> startActivity(Intent(c, SetupActivity::class.java))
-                Action.NONE -> Unit
+                Action.NONE, Action.HIDE, Action.KEEP -> Unit
             }
         }
     }

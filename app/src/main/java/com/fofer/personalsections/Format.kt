@@ -54,6 +54,15 @@ object Format {
         else -> "Hide this title"
     }
 
+    /** The words for Reset watch progress, saying how much it covers; null where it isn't offered. */
+    fun resetLabel(item: LibraryItem): String? = when (item.kind) {
+        Kind.SHOW -> "Reset watch progress for all episodes"
+        Kind.SEASON -> "Reset watch progress for this season's episodes"
+        Kind.GROUP -> "Reset watch progress for all videos"
+        Kind.COLLECTION -> null
+        else -> "Reset watch progress"
+    }
+
     /** The words for turning Always show on or off. */
     fun keepLabel(kept: Boolean): String = if (kept) "Stop always showing" else "Always show, even when watched"
 

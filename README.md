@@ -15,7 +15,8 @@ and only in the "Shared with Channels" Resume progress mode: where a title was s
 whether it was finished, so the Channels apps pick up from the same spot. "This TV only"
 mode never writes anything. Hiding titles never changes the server.
 
-Channels already shows Personal Sections in its Apple TV and iOS apps. This app brings them to Android TV and Google TV, where the Channels app doesn't show them yet.
+Channels already shows Personal Sections in its Apple TV and iOS apps. This app brings them to
+Android TV and Google TV, where the Channels app doesn't show them yet.
 
 ## Setting it up on another TV
 
@@ -74,7 +75,9 @@ Open **Settings** from the **Options** row at the bottom of the home screen.
     sent back to the server too (see below).
   - **This TV only:** the server's saved positions and watched marks are ignored. This TV keeps
     its own, so another viewer's progress never shows up here. Nothing is written to the server.
-- **Captions always on:** every video starts with captions on.
+- **Captions always on:** every video starts with captions on, unless captions were turned off
+  in the player for that title or show (see Captions below).
+- **Caption size:** Small (default), Medium or Large.
 - **Play next episode automatically** (on by default).
 - **Hide watched titles:** watched movies, episodes and videos leave home, See all and Search.
   Inside a show, watched episodes stay listed so the show can be rewatched. The exception:
@@ -169,6 +172,13 @@ Limits: search only covers what the rows load. Episodes inside a show are found 
   captions in this video". A remote's own captions key also works. The player looks for
   broadcast captions in every video, so a video without any may say "Captions on" and show
   nothing.
+- **Captions for one title or show:** turning captions on or off with the CC button is
+  remembered for that title, and for an episode it covers the whole show (for a video, its
+  video group). It wins over **Captions always on** in Settings, so a show can stay without
+  captions while everything else has them, or the other way round. A short note on screen says
+  what it now covers. Choosing the same as the Settings option clears the exception.
+- **Caption size:** Small, Medium or Large in Settings. Small is a little smaller than the
+  player's standard size.
 
 How Shared mode writes back: when a title is stopped, the app sends
 `PUT /dvr/files/{id}/playback_time/{seconds}`; when it's finished, `PUT /dvr/files/{id}/watch`.
@@ -176,6 +186,18 @@ Neither is in a published API document. The first was reported for a third-party
 Channels forum, and the second was given by a Channels developer on the forum in 2020. They run
 in the background. If the server doesn't take one, nothing is shown, and the TV keeps its own
 mark. The code is `ServerProgress` in `Prefs.kt`.
+
+## Reset watch progress
+
+**Press and hold Select** on a card and choose **Reset watch progress**. The title goes back to
+the start and shows as not watched on this TV, and it leaves Continue Watching. On a show the
+menu reads **Reset watch progress for all episodes**, on a season **...for this season's
+episodes**, and on a video group **...for all videos**; it resets each one inside. It asks first.
+
+In Shared mode the server is also told each title's spot is 0
+(`PUT /dvr/files/{id}/playback_time/0`). No call is known that clears the server's own
+"watched" mark, so the Channels apps may still show a reset title as watched; this TV goes by
+its own reset. The code is `Progress.reset` in `Prefs.kt`.
 
 ## Hiding titles
 
@@ -187,13 +209,18 @@ apps still show everything.
   and its episodes (the show's other seasons stay); on a video group, the group and all its
   videos; on a collection, just the collection's card.
 - **Hide this title** is also under the Play button on a movie, episode or video. A show, season,
-  video group or collection has the same Hide button at the top of its page (press Up).
+  video group or collection has a **Hide** card at the very end of its page, after the episodes,
+  seasons or videos, so the page's title has room at the top.
 - Every Hide asks first, and names the title (for a video, the video's own name).
 - **Hide watched titles** in Settings hides what's watched, as the Resume progress setting sees it.
-- **Always show, even when watched** (in the press-and-hold menu, on a title's page, and at the
-  top of a show's, season's or video group's page) keeps a title on screen after it's watched,
-  for something he likes to rewatch, like a concert. On a show, season or video group it covers
-  everything inside. The same spot reads **Stop always showing** to turn it off.
+- **Always show, even when watched** (in the press-and-hold menu, on a title's page, and as a
+  card at the end of a show's, season's or video group's page) keeps a title on screen after
+  it's watched, for something he likes to rewatch, like a concert. On a show, season or video
+  group it covers everything inside. The same spot reads **Stop always showing** (or **Always
+  show is on**) to turn it off. The Hiding part of Settings says this under Hide watched titles.
+- A title set to Always show has a small **pushpin** in the top right corner of its card, and
+  beside the Always show button on its page. Episodes inside a pinned show don't get their own
+  pin, so the episode cards stay uncluttered.
 - **Settings > Hidden titles** lists titles hidden by hand, then titles hidden because they're
   watched (up to the 200 most recent). Each has its own **Unhide** button. There's no "unhide
   all". A watched title that's unhidden stays on screen even with Hide watched titles on, until

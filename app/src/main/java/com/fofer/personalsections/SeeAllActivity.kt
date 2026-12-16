@@ -187,7 +187,13 @@ class SeeAllFragment : VerticalGridSupportFragment() {
     }
 
     /** A title hidden from the press-and-hold menu leaves the grid at once. */
-    private val onChange: () -> Unit = { if (isResumed) dropHidden() }
+    private val onChange: () -> Unit = {
+        if (isResumed) {
+            dropHidden()
+            // An Always show pin or a reset shows at once.
+            for (i in 0 until gridAdapter.size()) gridAdapter.replace(i, gridAdapter.get(i))
+        }
+    }
 
     override fun onPause() {
         Changes.remove(onChange)

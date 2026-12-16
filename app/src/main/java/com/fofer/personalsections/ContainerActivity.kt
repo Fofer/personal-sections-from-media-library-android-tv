@@ -87,7 +87,16 @@ class ContainerFragment : VerticalGridSupportFragment() {
                 is LibraryItem ->
                     if (item.kind.playable) DetailActivity.start(requireContext(), item)
                     else ContainerActivity.start(requireContext(), item)
-                is ActionCard -> if (item.action == Action.RETRY) load()
+                is ActionCard -> when (item.action) {
+                    Action.RETRY -> load()
+                    Action.HIDE -> askToHide(requireContext(), container) { activity?.finish() }
+                    Action.KEEP -> {
+                        toggleKeep(requireContext(), container)
+                        val i = gridAdapter.indexOf(item)
+                        if (i >= 0) gridAdapter.replace(i, keepCard())
+                    }
+                    else -> Unit
+                }
             }
         }
         setOnItemViewSelectedListener(OnItemViewSelectedListener { _, item, _, _ ->
@@ -124,6 +133,25 @@ class ContainerFragment : VerticalGridSupportFragment() {
         }
     }
 
+    /**
+     * Hide and Always show for the show, season, video group or collection itself sit as
+     * cards after everything else, so the title bar keeps room for the title.
+     */
+    private fun keepCard(): ActionCard =
+        if (Hidden.isKept(requireContext(), container)) ActionCard(Action.KEEP, "Always show is on", "Select to turn it off")
+        else ActionCard(Action.KEEP, "Always show", "Stays on screen when watched")
+
+    private fun pageCards(): List<ActionCard> {
+        val (name, detail) = when (container.kind) {
+            Kind.SHOW -> "Hide this show" to "And its episodes, on this TV"
+            Kind.SEASON -> "Hide this season" to "And its episodes, on this TV"
+            Kind.GROUP -> "Hide this video group" to "And its videos, on this TV"
+            else -> "Hide this collection" to "On this TV only"
+        }
+        val hide = ActionCard(Action.HIDE, name, detail)
+        return if (container.kind == Kind.COLLECTION) listOf(hide) else listOf(keepCard(), hide)
+    }
+
     /** The order button sits in the title bar, so Up from the first row reaches it. */
     override fun onInflateTitleView(inflater: LayoutInflater, parent: ViewGroup, savedInstanceState: Bundle?): View =
         OrderTitleView(parent.context)
@@ -131,18 +159,6 @@ class ContainerFragment : VerticalGridSupportFragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         val bar = titleView as? OrderTitleView ?: return
-        // A show, season, video group or collection can be hidden from here.
-        bar.hideButton.text = Format.hideLabel(container)
-        bar.hideButton.visibility = View.VISIBLE
-        bar.hideButton.setOnClickListener { askToHide(requireContext(), container) { activity?.finish() } }
-        if (container.kind != Kind.COLLECTION) {
-            bar.keepButton.text = Format.keepLabel(Hidden.isKept(requireContext(), container))
-            bar.keepButton.visibility = View.VISIBLE
-            bar.keepButton.setOnClickListener {
-                toggleKeep(requireContext(), container)
-                bar.keepButton.text = Format.keepLabel(Hidden.isKept(requireContext(), container))
-            }
-        }
         if (showId.isBlank()) {
             bar.button.visibility = View.GONE
             return
@@ -199,16 +215,25 @@ class ContainerFragment : VerticalGridSupportFragment() {
             // An episode was hidden on its detail page: redraw without it.
             redrawHidden()
         } else {
-            for (i in 0 until gridAdapter.size()) gridAdapter.replace(i, gridAdapter.get(i))
+            for (i in 0 until gridAdapter.size()) {
+                val x = gridAdapter.get(i)
+                // The Always show card may have changed on a title's own page.
+                gridAdapter.replace(i, if (x is ActionCard && x.action == Action.KEEP) keepCard() else x)
+            }
         }
     }
 
     private fun show(items: List<LibraryItem>) {
-        if (shown.isNotEmpty() && items == shown) return
+        if (shown.isNotEmpty() && items == shown) {
+            // Same titles: redraw them in place, so a reset or an Always show pin shows.
+            for (i in 0 until gridAdapter.size()) gridAdapter.replace(i, gridAdapter.get(i))
+            return
+        }
         val keep = if (shown.isNotEmpty()) selected.coerceAtMost((items.size - 1).coerceAtLeast(0)) else 0
         gridAdapter.clear()
         if (items.isEmpty()) gridAdapter.add(ActionCard(Action.NONE, "Nothing here yet", ""))
         else gridAdapter.addAll(0, items)
+        gridAdapter.addAll(gridAdapter.size(), pageCards())
         shown = items
         if (keep > 0) setSelectedPosition(keep)
     }
@@ -241,12 +266,11 @@ class ContainerFragment : VerticalGridSupportFragment() {
 
 /**
  * Title bar for the grid screens: a small order button on the left (hidden where there are
- * no episodes), then the screen's title. Leanback sends Up from the first row here.
+ * no episodes), then the screen's title. Leanback sends Up from the first row here. Hide and
+ * Always show are cards at the end of the grid instead, so the title has room.
  */
 class OrderTitleView(c: Context) : LinearLayout(c), TitleViewAdapter.Provider {
     val button = Button(c, null, 0, R.style.CompactButton)
-    val hideButton = Button(c, null, 0, R.style.CompactButton)
-    val keepButton = Button(c, null, 0, R.style.CompactButton)
     private val titleText = TextView(c)
 
     private val titleAdapter = object : TitleViewAdapter() {
@@ -265,12 +289,6 @@ class OrderTitleView(c: Context) : LinearLayout(c), TitleViewAdapter.Provider {
         setPadding(Format.dp(c, 48), Format.dp(c, 20), Format.dp(c, 48), Format.dp(c, 8))
         button.visibility = View.GONE
         addView(button)
-        hideButton.visibility = View.GONE
-        hideButton.layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { marginStart = Format.dp(c, 12) }
-        addView(hideButton)
-        keepButton.visibility = View.GONE
-        keepButton.layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { marginStart = Format.dp(c, 12) }
-        addView(keepButton)
         titleText.setTextColor(0xFFFFFFFF.toInt())
         titleText.textSize = 22f
         titleText.maxLines = 1

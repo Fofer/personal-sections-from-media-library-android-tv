@@ -84,7 +84,7 @@ data class Section(
     val rows: List<SectionRow>,
 )
 
-enum class Action { REFRESH, SETTINGS, RETRY, RECHECK, OPEN_TAILSCALE, SEARCH, NONE }
+enum class Action { REFRESH, SETTINGS, RETRY, RECHECK, OPEN_TAILSCALE, SEARCH, NONE, HIDE, KEEP }
 
 /** A non-media card: refresh, settings, or a message. */
 data class ActionCard(val action: Action, val title: String, val detail: String)

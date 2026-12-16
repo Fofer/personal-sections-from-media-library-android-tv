@@ -9,6 +9,7 @@ import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
 import android.widget.Button
+import android.widget.Toast
 import android.widget.TextView
 import androidx.fragment.app.FragmentActivity
 import androidx.media3.common.C
@@ -107,12 +108,12 @@ class PlayerActivity : FragmentActivity() {
         playerView = findViewById(R.id.player_view)
         errorText = findViewById(R.id.error)
         playerView.setShowSubtitleButton(false)
-        // Larger captions than the default, easy to read from the couch.
-        playerView.subtitleView?.setFractionalTextSize(SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * 1.25f)
+        // Caption size from Settings (Small, Medium or Large).
+        playerView.subtitleView?.setFractionalTextSize(Prefs.captionFraction(this))
 
-        captionsOn = savedInstanceState?.getBoolean("captions") ?: Prefs.captionsOn(this)
+        captionsOn = savedInstanceState?.getBoolean("captions") ?: CaptionChoice.startOn(this, item)
         captionsButton = findViewById(R.id.captions)
-        captionsButton.setOnClickListener { setCaptions(!captionsOn) }
+        captionsButton.setOnClickListener { chooseCaptions(!captionsOn) }
         playerView.setControllerVisibilityListener(PlayerView.ControllerVisibilityListener { visibility ->
             captionsButton.visibility = visibility
             if (visibility != View.VISIBLE && captionsButton.hasFocus()) playerView.requestFocus()
@@ -259,6 +260,18 @@ class PlayerActivity : FragmentActivity() {
         showCaptionsLabel()
     }
 
+    /** The CC button or a remote's captions key: flip captions and remember it for this title or show. */
+    private fun chooseCaptions(on: Boolean) {
+        setCaptions(on)
+        CaptionChoice.set(this, item, on)
+        val what = when (item.kind) {
+            Kind.EPISODE -> "this show"
+            Kind.VIDEO -> if (item.parentId.isNullOrEmpty()) "this video" else "this video group"
+            else -> "this title"
+        }
+        Toast.makeText(this, "Captions ${if (on) "on" else "off"} for $what from now on.", Toast.LENGTH_SHORT).show()
+    }
+
     /** Turns caption tracks on (the TV's language, or captions with no language) or off. */
     private fun applyCaptions(p: ExoPlayer) {
         val b = p.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !captionsOn)
@@ -340,7 +353,8 @@ class PlayerActivity : FragmentActivity() {
         finished = false
         nextLookup = null
         hasCaptions = null
-        showCaptionsLabel()
+        // The next episode follows its show's choice (usually the same as this one's).
+        setCaptions(CaptionChoice.startOn(this, next))
         sources = Playback.sources(next)
         sourceIndex = 0
         resumeMs = if (Progress.canResume(this, next)) (Progress.position(this, next) * 1000).toLong() else 0L
@@ -369,7 +383,7 @@ class PlayerActivity : FragmentActivity() {
         }
         // A remote with a captions key flips captions directly.
         if (event.keyCode == KeyEvent.KEYCODE_CAPTIONS) {
-            if (event.action == KeyEvent.ACTION_UP) setCaptions(!captionsOn)
+            if (event.action == KeyEvent.ACTION_UP) chooseCaptions(!captionsOn)
             return true
         }
         // The Captions button has focus: let it take OK and the arrows.

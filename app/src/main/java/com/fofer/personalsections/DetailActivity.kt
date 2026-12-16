@@ -111,13 +111,21 @@ class DetailActivity : FragmentActivity() {
         keep = findViewById(R.id.keep)
         keep.setOnClickListener {
             toggleKeep(this, item)
-            keep.text = Format.keepLabel(Hidden.isKept(this, item))
+            showKeep()
         }
+    }
+
+    /** The Always show button, with the pushpin beside it while it's on. */
+    private fun showKeep() {
+        val kept = Hidden.isKept(this, item)
+        keep.text = Format.keepLabel(kept)
+        keep.setCompoundDrawablesRelativeWithIntrinsicBounds(if (kept) R.drawable.ic_pin else 0, 0, 0, 0)
+        keep.compoundDrawablePadding = Format.dp(this, 8)
     }
 
     override fun onResume() {
         super.onResume()
-        keep.text = Format.keepLabel(Hidden.isKept(this, item))
+        showKeep()
         val pos = Progress.position(this, item)
         val resume = Progress.canResume(this, item)
         play.text = if (resume) "Resume from ${Format.clock(pos)}" else "Play"
@@ -186,6 +194,55 @@ fun askToHide(c: Context, item: LibraryItem, after: () -> Unit) {
             Hidden.hide(c, item)
             android.widget.Toast.makeText(c, "Hidden. Settings > Hidden titles brings it back.", android.widget.Toast.LENGTH_LONG).show()
             after()
+        }
+        .setNegativeButton("Cancel", null)
+        .show()
+}
+
+/**
+ * Asks, then resets watch progress: the title goes back to the start and to not watched on
+ * this TV. On a show, season or video group every episode or video inside is reset (the
+ * label says which). In Shared mode the server is told each spot is 0; see [Progress.reset].
+ */
+fun askToReset(c: Context, item: LibraryItem) {
+    val name = Format.displayName(item)
+    val what = when (item.kind) {
+        Kind.SHOW -> "Every episode of \"$name\""
+        Kind.SEASON -> "Every episode in \"$name\""
+        Kind.GROUP -> "Every video in \"$name\""
+        else -> "\"$name\""
+    }
+    val server = if (Progress.shared(c)) " Channels is told to start from the beginning too, but other Channels apps may still show it as watched." else ""
+    android.app.AlertDialog.Builder(c)
+        .setTitle("Reset watch progress?")
+        .setMessage("$what will start from the beginning and show as not watched on this TV.$server")
+        .setPositiveButton("Reset") { _, _ ->
+            if (item.kind.playable) {
+                Progress.reset(c, listOf(item))
+                android.widget.Toast.makeText(c, "Watch progress reset.", android.widget.Toast.LENGTH_LONG).show()
+                return@setPositiveButton
+            }
+            // A card's context can be a theme wrapper around the screen, so look through it.
+            var owner: Context? = c
+            while (owner != null && owner !is androidx.lifecycle.LifecycleOwner) owner = (owner as? android.content.ContextWrapper)?.baseContext
+            val scope = (owner as? androidx.lifecycle.LifecycleOwner)?.lifecycleScope ?: kotlinx.coroutines.MainScope()
+            scope.launch {
+                val all = try {
+                    Repo.children(c, item, Mode.NETWORK)
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    try { Repo.children(c, item, Mode.CACHED_ONLY) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { emptyList() }
+                }
+                val kids = all.filter { it.kind.playable }
+                if (kids.isEmpty()) {
+                    android.widget.Toast.makeText(c, "Couldn't load what's inside, so nothing was reset. Try again.", android.widget.Toast.LENGTH_LONG).show()
+                    return@launch
+                }
+                Progress.reset(c, kids)
+                val n = if (kids.size == 1) "1 title" else "${kids.size} titles"
+                android.widget.Toast.makeText(c, "Watch progress reset for $n.", android.widget.Toast.LENGTH_LONG).show()
+            }
         }
         .setNegativeButton("Cancel", null)
         .show()

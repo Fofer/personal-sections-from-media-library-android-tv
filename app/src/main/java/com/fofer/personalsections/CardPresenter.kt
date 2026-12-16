@@ -13,8 +13,9 @@ import coil.load
 
 /**
  * Simple cards: posters for movies, wide art for shows, episodes and videos.
- * Press and hold Select on a title's card for a small menu: Hide, and on the Continue
- * Watching row ([continueRow]), Remove from Continue Watching.
+ * Press and hold Select on a title's card for a small menu: Hide, Always show, Reset watch
+ * progress, and on the Continue Watching row ([continueRow]), Remove from Continue Watching.
+ * A title set to Always show has a pushpin in its picture's top right corner.
  */
 class CardPresenter(private val continueRow: Boolean = false) : Presenter() {
 
@@ -56,6 +57,7 @@ class CardPresenter(private val continueRow: Boolean = false) : Presenter() {
                 card.titleText = Format.cardTitle(item)
                 card.contentText = Format.cardDetail(c, item)
                 markLink(card, Playback.isStrmLink(item))
+                markKept(card, item.kind != Kind.COLLECTION && Hidden.isKept(c, item))
                 card.mainImage = ph
                 card.mainImageView?.load(imageFor(item)) {
                     crossfade(true)
@@ -71,6 +73,7 @@ class CardPresenter(private val continueRow: Boolean = false) : Presenter() {
                 card.titleText = "See all"
                 card.contentText = if (item.count == 1) "1 title" else "${item.count} titles"
                 markLink(card, false)
+                markKept(card, false)
                 card.mainImageView?.dispose()
                 card.mainImage = ContextCompat.getDrawable(c, android.R.drawable.ic_menu_more)
                 noMenu(card)
@@ -82,6 +85,7 @@ class CardPresenter(private val continueRow: Boolean = false) : Presenter() {
                 card.titleText = item.title
                 card.contentText = item.detail
                 markLink(card, false)
+                markKept(card, false)
                 card.mainImageView?.dispose()
                 val icon = when (item.action) {
                     Action.REFRESH, Action.RETRY, Action.RECHECK -> android.R.drawable.ic_popup_sync
@@ -89,6 +93,8 @@ class CardPresenter(private val continueRow: Boolean = false) : Presenter() {
                     Action.SEARCH -> android.R.drawable.ic_menu_search
                     Action.SETTINGS -> android.R.drawable.ic_menu_preferences
                     Action.NONE -> android.R.drawable.ic_dialog_info
+                    Action.HIDE -> android.R.drawable.ic_menu_close_clear_cancel
+                    Action.KEEP -> R.drawable.ic_pin
                 }
                 card.mainImage = ContextCompat.getDrawable(c, icon)
                 noMenu(card)
@@ -114,6 +120,7 @@ class CardPresenter(private val continueRow: Boolean = false) : Presenter() {
         if (item.kind != Kind.COLLECTION) {
             choices += Format.keepLabel(Hidden.isKept(c, item)) to { toggleKeep(c, item) }
         }
+        Format.resetLabel(item)?.let { label -> choices += label to { askToReset(c, item) } }
         android.app.AlertDialog.Builder(c)
             .setTitle(Format.displayName(item))
             .setItems(choices.map { it.first }.toTypedArray()) { _, which -> choices[which].second() }
@@ -132,6 +139,17 @@ class CardPresenter(private val continueRow: Boolean = false) : Presenter() {
         val t = card.findViewById<TextView>(androidx.leanback.R.id.content_text) ?: return
         val normal = (t.getTag(R.id.link_notice) as? Int) ?: t.currentTextColor.also { t.setTag(R.id.link_notice, it) }
         t.setTextColor(if (link) ContextCompat.getColor(c, R.color.link_warning) else normal)
+    }
+
+    /**
+     * Titles set to Always show get a small pushpin in the picture's top right corner, drawn
+     * over the picture (so the picture loading in doesn't remove it). Cards are reused while
+     * scrolling, so others are put back to none.
+     */
+    private fun markKept(card: ImageCardView, kept: Boolean) {
+        val v = card.mainImageView ?: return
+        v.foreground = if (kept) ContextCompat.getDrawable(card.context, R.drawable.ic_kept_badge) else null
+        v.foregroundGravity = android.view.Gravity.TOP or android.view.Gravity.END
     }
 
     /** Keeps the title and detail lines to the card's width, cut off with "…" if longer. */

@@ -195,6 +195,51 @@
                 android:text="Play next episode automatically" />
         </LinearLayout>
 
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                style="@style/CompactLabel"
+                android:layout_width="150dp"
+                android:layout_height="wrap_content"
+                android:text="Caption size" />
+
+            <Button
+                android:id="@+id/caption_small"
+                style="@style/CompactButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Small" />
+
+            <Button
+                android:id="@+id/caption_medium"
+                style="@style/CompactButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:text="Medium" />
+
+            <Button
+                android:id="@+id/caption_large"
+                style="@style/CompactButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:text="Large" />
+        </LinearLayout>
+
+        <TextView
+            style="@style/CompactLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:paddingStart="150dp"
+            android:text="The CC button in the player (press Up while the controls show) turns captions on or off for that title, or that whole show. It's remembered and wins over Captions always on." />
+
         <!-- Hiding titles: on this TV only, nothing changes on the server. -->
         <LinearLayout
             android:layout_width="match_parent"

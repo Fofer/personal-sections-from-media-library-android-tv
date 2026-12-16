@@ -123,6 +123,20 @@ class SetupActivity : FragmentActivity() {
         }
         showResume()
 
+        // Caption size: takes effect the next time a video starts.
+        val captionButtons = listOf(R.id.caption_small, R.id.caption_medium, R.id.caption_large).map { findViewById<Button>(it) }
+        fun showCaptionSize() {
+            val now = Prefs.captionSize(this)
+            captionButtons.forEachIndexed { i, b -> b.text = (if (i == now) "✓ " else "") + Prefs.CAPTION_SIZE_NAMES[i] }
+        }
+        captionButtons.forEachIndexed { i, b ->
+            b.setOnClickListener {
+                Prefs.setCaptionSize(this, i)
+                showCaptionSize()
+            }
+        }
+        showCaptionSize()
+
         val captions = findViewById<CheckBox>(R.id.captions_on)
         captions.isChecked = Prefs.captionsOn(this)
         captions.setOnCheckedChangeListener { _, on -> Prefs.setCaptionsOn(this, on) }

@@ -80,6 +80,19 @@ object ContinueWatching {
         Changes.fire()
     }
 
+    /** Drops a title from the saved row without marking it removed (after a reset). */
+    @Synchronized
+    fun forget(c: Context, item: LibraryItem) {
+        val all = stored(c)
+        val list = ArrayList(all.filter { it.id != item.id })
+        if (list.size == all.size) return
+        try {
+            ObjectOutputStream(file(c).outputStream().buffered()).use { it.writeObject(list) }
+        } catch (e: Exception) {
+            android.util.Log.w("PersonalSections", "couldn't save Continue Watching", e)
+        }
+    }
+
     /** The rule on its own, without Android, for tests. */
     fun pick(
         stored: List<LibraryItem>,

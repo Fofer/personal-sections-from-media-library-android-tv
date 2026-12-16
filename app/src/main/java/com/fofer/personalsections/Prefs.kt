@@ -70,6 +70,18 @@ object Prefs {
     fun captionsOn(c: Context): Boolean = sp(c).getBoolean("captions_on", false)
     fun setCaptionsOn(c: Context, v: Boolean) { sp(c).edit().putBoolean("captions_on", v).apply() }
 
+    /**
+     * Caption size: 0 = Small (default), 1 = Medium, 2 = Large. Each is a share of the video's
+     * height: Medium is the player's usual size, Large is what earlier builds always used.
+     */
+    fun captionSize(c: Context): Int = sp(c).getInt("caption_size", 0).coerceIn(0, 2)
+    fun setCaptionSize(c: Context, v: Int) { sp(c).edit().putInt("caption_size", v.coerceIn(0, 2)).apply() }
+    val CAPTION_SCALES = listOf(0.8f, 1.0f, 1.25f)
+    val CAPTION_SIZE_NAMES = listOf("Small", "Medium", "Large")
+    /** The player's usual caption height, as a share of the video's height (Media3's default). */
+    const val DEFAULT_CAPTION_FRACTION = 0.0533f
+    fun captionFraction(c: Context): Float = DEFAULT_CAPTION_FRACTION * CAPTION_SCALES[captionSize(c)]
+
     /** Play the next episode after a countdown. On unless unticked. */
     fun autoNext(c: Context): Boolean = sp(c).getBoolean("auto_next", true)
     fun setAutoNext(c: Context, v: Boolean) { sp(c).edit().putBoolean("auto_next", v).apply() }
@@ -157,7 +169,13 @@ object Progress {
 
     /** In shared mode, this TV's mark counts only when it's at least as new as the server's last watch. */
     private fun localCounts(c: Context, p: android.content.SharedPreferences, id: String, serverLast: Long): Boolean =
-        !shared(c) || p.getLong("t_$id", 0L) >= serverMs(serverLast)
+        !shared(c) || maxOf(p.getLong("t_$id", 0L), p.getLong("r_$id", 0L) + RESET_GRACE_MS) >= serverMs(serverLast)
+
+    /**
+     * After "Reset watch progress", the server may note our own reset call as a new watch a
+     * moment later; that note shouldn't undo the reset, so a reset counts this much longer.
+     */
+    const val RESET_GRACE_MS = 2 * 60 * 1000L
 
     fun position(c: Context, item: LibraryItem): Double {
         val p = sp(c)
@@ -195,6 +213,27 @@ object Progress {
         ServerProgress.send(c, item, positionSec, watched)
         // With "Hide watched titles" on, a title just finished leaves home on the way back.
         if (watched && Prefs.hideWatched(c)) Hidden.changed()
+    }
+
+    /**
+     * "Reset watch progress": back to the start and not watched, on this TV, for each title.
+     * Its last-watched time stays, so "Recently watched" order doesn't change. In Shared
+     * mode the server is told the spot is 0 (PUT playback_time/0). [Unverified] No call is
+     * known that clears the server's own watched mark, so other Channels apps may still show
+     * it as watched; this TV goes by its own reset.
+     */
+    fun reset(c: Context, items: List<LibraryItem>) {
+        val now = System.currentTimeMillis()
+        val e = sp(c).edit()
+        for (item in items) {
+            e.putLong("pos_${item.id}", 0L).putBoolean("w_${item.id}", false).putLong("r_${item.id}", now)
+        }
+        e.apply()
+        for (item in items) {
+            ContinueWatching.forget(c, item)
+            ServerProgress.send(c, item, 0L, false)
+        }
+        Hidden.changed()
     }
 
     fun canResume(c: Context, item: LibraryItem): Boolean {
@@ -249,4 +288,44 @@ object ServerProgress {
             conn.disconnect()
         }
     }
+}
+
+/**
+ * Captions on or off for one title, chosen with the player's CC button. It wins over
+ * "Captions always on" for that title. Episodes share their show's choice, and videos their
+ * video group's, so turning captions off once covers the whole show. On this TV only.
+ */
+object CaptionChoice {
+    private const val ON = "cc_choice_on"
+    private const val OFF = "cc_choice_off"
+
+    fun key(item: LibraryItem): String = when {
+        item.kind == Kind.EPISODE && item.showId.isNotEmpty() -> "SHOW:" + item.showId
+        item.kind == Kind.VIDEO && !item.parentId.isNullOrEmpty() -> "GROUP:" + item.parentId
+        else -> Hidden.key(item)
+    }
+
+    /** True or false when a choice was made for this title (or its show), null when none was. */
+    fun get(c: Context, item: LibraryItem): Boolean? {
+        val sp = c.getSharedPreferences("captions", Context.MODE_PRIVATE)
+        val k = key(item)
+        return when {
+            k in sp.getStringSet(ON, emptySet())!! -> true
+            k in sp.getStringSet(OFF, emptySet())!! -> false
+            else -> null
+        }
+    }
+
+    /** Remembers a choice. One that matches "Captions always on" is dropped, so Settings rules again. */
+    fun set(c: Context, item: LibraryItem, on: Boolean) {
+        val sp = c.getSharedPreferences("captions", Context.MODE_PRIVATE)
+        val k = key(item)
+        val onSet = sp.getStringSet(ON, emptySet())!!.toMutableSet().apply { remove(k) }
+        val offSet = sp.getStringSet(OFF, emptySet())!!.toMutableSet().apply { remove(k) }
+        if (on != Prefs.captionsOn(c)) (if (on) onSet else offSet).add(k)
+        sp.edit().putStringSet(ON, onSet).putStringSet(OFF, offSet).apply()
+    }
+
+    /** What the player starts with for this title. */
+    fun startOn(c: Context, item: LibraryItem): Boolean = get(c, item) ?: Prefs.captionsOn(c)
 }
