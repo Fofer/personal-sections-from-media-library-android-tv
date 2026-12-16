@@ -149,6 +149,22 @@ class SetupActivity : FragmentActivity() {
         val justAddedRow = findViewById<CheckBox>(R.id.show_just_added_row)
         justAddedRow.isChecked = Prefs.showJustAddedRow(this)
         justAddedRow.setOnCheckedChangeListener { _, on -> Prefs.setShowJustAddedRow(this, on) }
+        // How long a title stays on Just Added.
+        val dayButtons = listOf(R.id.just_added_3, R.id.just_added_7, R.id.just_added_14, R.id.just_added_30).map { findViewById<Button>(it) }
+        fun showDays() {
+            val now = Prefs.justAddedDays(this)
+            dayButtons.forEachIndexed { i, b ->
+                val d = Prefs.JUST_ADDED_DAYS[i]
+                b.text = (if (d == now) "✓ " else "") + "$d days"
+            }
+        }
+        dayButtons.forEachIndexed { i, b ->
+            b.setOnClickListener {
+                Prefs.setJustAddedDays(this, Prefs.JUST_ADDED_DAYS[i])
+                showDays()
+            }
+        }
+        showDays()
         val dateInSection = findViewById<CheckBox>(R.id.show_date_in_section)
         dateInSection.isChecked = Prefs.showDateInSection(this)
         dateInSection.setOnCheckedChangeListener { _, on -> Prefs.setShowDateInSection(this, on) }

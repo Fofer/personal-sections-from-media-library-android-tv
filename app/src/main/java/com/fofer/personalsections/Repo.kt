@@ -38,7 +38,7 @@ object Repo {
     private val lastMatches = HashMap<String, List<LibraryItem>>()
 
     /** Titles added to the section in the last [days] days (as noticed by this app), newest first. */
-    fun justAdded(c: Context, days: Int = JustAdded.DAYS): List<LibraryItem> {
+    fun justAdded(c: Context, days: Int = Prefs.justAddedDays(c)): List<LibraryItem> {
         val since = System.currentTimeMillis() - days * 86_400_000L
         val hidden = Hidden.filter(c)
         val all = synchronized(lastMatches) { lastMatches.values.flatten() }
@@ -309,6 +309,4 @@ object Repo {
 
 object JustAdded {
     const val TITLE = "Just Added"
-    /** How long a title stays on the Just added row after it's added to the section. */
-    const val DAYS = 14
 }

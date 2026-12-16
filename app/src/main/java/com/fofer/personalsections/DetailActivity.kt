@@ -198,6 +198,14 @@ class DetailActivity : FragmentActivity() {
         keep.text = Format.keepLabel(kept)
         keep.setCompoundDrawablesRelativeWithIntrinsicBounds(if (kept) R.drawable.ic_pin else 0, 0, 0, 0)
         keep.compoundDrawablePadding = Format.dp(this, 8)
+        // A stream link never plays here, so Always show only matters when "Hide watched titles"
+        // is on (it could be marked watched elsewhere). Otherwise it has no options at all, and
+        // More options goes too, so nobody opens an empty column.
+        if (Playback.isStrmLink(item)) {
+            val useful = Prefs.hideWatched(this)
+            keep.visibility = if (useful) View.VISIBLE else View.GONE
+            more.visibility = if (useful) View.VISIBLE else View.GONE
+        }
     }
 
     /**

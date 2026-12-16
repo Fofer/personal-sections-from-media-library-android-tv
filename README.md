@@ -164,6 +164,12 @@ Each row on home shows its first 15 titles. When a row has more, it ends with a 
 
 Limits: search only covers what the rows load. Episodes inside a show are found only if a row lists those episodes. Cast names are matched only if the server sends them in the `cast` field (not yet confirmed on a real server).
 
+## Stream links on the title page
+
+Stream links can't play here, so More options leaves out Repeat and the Continue Watching
+buttons. Always show appears only when "Hide watched titles" is on (a link could be marked
+watched elsewhere); otherwise a stream link has no options, and More options isn't shown.
+
 ## Recently added
 
 The app keeps two "added" dates for each title:
@@ -182,7 +188,8 @@ that row (remembered per row), and also offers **Recently added to Channels** an
 Continue Watching and Just Added are both optional: Settings > Home rows.
 
 **Just Added** sits under Continue Watching: movies, shows and videos added to the section
-in the last 14 days, newest first, all in one row. It shows only when there's something new.
+in the last 14 days (3, 7, 14 or 30 in Settings, "Just Added keeps"), newest first, all in
+one row. It shows only when there's something new.
 
 ## Home's card sizes
 

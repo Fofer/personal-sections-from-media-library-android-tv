@@ -140,7 +140,12 @@ object Prefs {
 
     /** Changes whenever the server, the chosen sections or the Resume progress setting change, so home reloads. */
     fun key(c: Context): String = server(c) + "#" + sectionIds(c).joinToString(",") + "#" + resumeMode(c) +
-        "#" + showContinueRow(c) + "#" + showJustAddedRow(c)
+        "#" + showContinueRow(c) + "#" + showJustAddedRow(c) + "#" + justAddedDays(c)
+
+    /** How many days a title stays on the Just Added row. */
+    val JUST_ADDED_DAYS = listOf(3, 7, 14, 30)
+    fun justAddedDays(c: Context): Int = sp(c).getInt("just_added_days", 14).takeIf { it in JUST_ADDED_DAYS } ?: 14
+    fun setJustAddedDays(c: Context, v: Int) { sp(c).edit().putInt("just_added_days", v).apply() }
 
     /** Home: the Continue Watching row. */
     fun showContinueRow(c: Context): Boolean = sp(c).getBoolean("show_continue_row", true)
