@@ -6,7 +6,7 @@
 > or endorsed by the Channels team, and it doesn't use their name or logo as its own.
 > Channels and Channels DVR are the names of their owner's products.
 
-A small, read-only Android TV app that works with your own Channels DVR Server. It shows one of your server's
+A small, read-only Android TV app that works with your own Channels DVR Server. It shows one or more of your server's
 Personal Sections, row by row, with big posters that are easy to use with a remote,
 and plays titles from your server.
 
