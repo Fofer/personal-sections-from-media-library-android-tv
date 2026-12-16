@@ -164,12 +164,13 @@ Limits: search only covers what the rows load. Episodes inside a show are found 
 ## A title's page
 
 - **Under the picture:** when the title was added to your library ("Added Dec 2, 2026 (2 weeks
-  ago)", from the server's `created_at`), and when it was last watched, if it has been.
+  ago)", from the server's `created_at`), and when it was last watched, if it has been. Each
+  can be turned off in Settings, under Title page (**Show date added**, **Show last watched**).
 - **Under the details:** up to 3 genres and up to 4 cast names, when the server sends them.
 - **Buttons:** Play (or Resume from) and Start over are big. Hide this title and **More
   options** are smaller. More options opens Always show, Remove from Continue Watching, Keep
-  out of Continue Watching and Repeat in a band along the bottom of the screen, which the page
-  keeps free so nothing else moves.
+  out of Continue Watching and Repeat in a column to their right. That space is held even
+  while they're closed, so opening them moves nothing else on the page.
 
 ## Continue Watching, next episode and captions
 

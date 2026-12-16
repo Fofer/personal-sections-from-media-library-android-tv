@@ -240,6 +240,40 @@
             android:paddingStart="150dp"
             android:text="The CC button in the player (press Up while the controls show) turns captions on or off for that title, or that whole show. It's remembered and wins over Captions always on." />
 
+        <!-- Title page: dates under the picture. -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                style="@style/CompactLabel"
+                android:layout_width="150dp"
+                android:layout_height="wrap_content"
+                android:text="Title page" />
+
+            <CheckBox
+                android:id="@+id/show_date_added"
+                style="@style/CompactButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:buttonTint="@color/big_button_text"
+                android:paddingStart="8dp"
+                android:text="Show date added" />
+
+            <CheckBox
+                android:id="@+id/show_last_watched"
+                style="@style/CompactButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:buttonTint="@color/big_button_text"
+                android:paddingStart="8dp"
+                android:text="Show last watched" />
+        </LinearLayout>
+
         <!-- Hiding titles: on this TV only, nothing changes on the server. -->
         <LinearLayout
             android:layout_width="match_parent"

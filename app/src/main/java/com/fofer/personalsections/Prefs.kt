@@ -87,6 +87,14 @@ object Prefs {
     fun setAutoNext(c: Context, v: Boolean) { sp(c).edit().putBoolean("auto_next", v).apply() }
 
     /** Hide watched titles from home, See all and Search (on this TV only). */
+    /** Title page: show "Added ..." under the picture. */
+    fun showDateAdded(c: Context): Boolean = sp(c).getBoolean("show_date_added", true)
+    fun setShowDateAdded(c: Context, v: Boolean) { sp(c).edit().putBoolean("show_date_added", v).apply() }
+
+    /** Title page: show "Last watched ..." under the picture. */
+    fun showLastWatched(c: Context): Boolean = sp(c).getBoolean("show_last_watched", true)
+    fun setShowLastWatched(c: Context, v: Boolean) { sp(c).edit().putBoolean("show_last_watched", v).apply() }
+
     fun hideWatched(c: Context): Boolean = sp(c).getBoolean("hide_watched", false)
     fun setHideWatched(c: Context, v: Boolean) {
         sp(c).edit().putBoolean("hide_watched", v).apply()

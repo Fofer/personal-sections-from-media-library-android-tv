@@ -51,7 +51,7 @@ class DetailActivity : FragmentActivity() {
 
         val poster = findViewById<ImageView>(R.id.poster)
         val wide = item.kind == Kind.EPISODE || item.kind == Kind.VIDEO
-        val (w, h) = if (wide) 352 to 198 else 230 to 345
+        val (w, h) = if (wide) 317 to 178 else 207 to 310
         poster.layoutParams = poster.layoutParams.apply {
             width = Format.dp(this@DetailActivity, w)
             height = Format.dp(this@DetailActivity, h)
@@ -141,13 +141,12 @@ class DetailActivity : FragmentActivity() {
             android.widget.Toast.makeText(this, "Removed from Continue Watching. It comes back if it's played again.", android.widget.Toast.LENGTH_LONG).show()
             noContinue.requestFocus()
             showNoContinue()
-            fitExtras()
         }
         repeat = findViewById(R.id.repeat)
         // A stream link doesn't play here, so it has nothing to repeat.
         repeat.visibility = if (Playback.isStrmLink(item)) View.GONE else View.VISIBLE
         repeat.compoundDrawableTintList = repeat.textColors
-        repeat.setOnClickListener { askRepeat(this, item) { showRepeat(); showNoContinue(); fitExtras() } }
+        repeat.setOnClickListener { askRepeat(this, item) { showRepeat(); showNoContinue() } }
     }
 
     /**
@@ -155,61 +154,10 @@ class DetailActivity : FragmentActivity() {
      * Closed each time the page opens, so the page stays tidy.
      */
     private fun setExtras(open: Boolean) {
-        extras.visibility = if (open) View.VISIBLE else View.GONE
+        extras.visibility = if (open) View.VISIBLE else View.INVISIBLE
         more.text = if (open) "Fewer options \u25B4" else "More options \u25BE"
-        // The options sit in a band at the bottom kept free for them, so nothing else moves.
-        if (open) fitExtras()
+        // Closed, the options still hold their space, so opening them moves nothing.
         if (open) keep.requestFocus() else more.requestFocus()
-    }
-
-    /** Puts each row of options side by side, or stacks a row whose buttons don't fit across. */
-    private fun fitExtras() {
-        val column = extras.parent as? View ?: return
-        val side = Format.dp(this, 40)
-        for (id in listOf(R.id.extras_row1, R.id.extras_row2)) {
-            val row = findViewById<android.widget.LinearLayout>(id)
-            row.orientation = android.widget.LinearLayout.HORIZONTAL
-            val shown = (0 until row.childCount).map { row.getChildAt(it) }.filter { it.visibility == View.VISIBLE }
-            shown.forEachIndexed { i, v ->
-                (v.layoutParams as android.widget.LinearLayout.LayoutParams).apply {
-                    marginStart = if (i == 0) 0 else Format.dp(this@DetailActivity, 16); topMargin = 0
-                }
-                v.requestLayout()
-            }
-            row.requestLayout()
-        }
-        column.post {
-            val room = column.width - 2 * side
-            if (room <= 0) return@post
-            for (id in listOf(R.id.extras_row1, R.id.extras_row2)) {
-                val row = findViewById<android.widget.LinearLayout>(id)
-                row.measure(View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
-                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
-                if (row.measuredWidth <= room) continue
-                row.orientation = android.widget.LinearLayout.VERTICAL
-                val shown = (0 until row.childCount).map { row.getChildAt(it) }.filter { it.visibility == View.VISIBLE }
-                shown.forEachIndexed { i, v ->
-                    (v.layoutParams as android.widget.LinearLayout.LayoutParams).apply {
-                        marginStart = 0; topMargin = if (i == 0) 0 else Format.dp(this@DetailActivity, 12)
-                    }
-                    v.requestLayout()
-                }
-            }
-        }
-    }
-
-    /** Under the picture: when it was added to the library, and when it was last watched. */
-    private fun showDates() {
-        val dates = findViewById<TextView>(R.id.dates) ?: return
-        val lines = ArrayList<String>()
-        Format.dateAgo(item.createdAt).takeIf { it.isNotEmpty() }?.let { lines += "Added $it" }
-        if (item.kind.playable) {
-            Format.dateAgo(Progress.lastWatched(this, item)).takeIf { it.isNotEmpty() }?.let { lines += "Last watched $it" }
-        }
-        dates.text = lines.joinToString("\n")
-        dates.visibility = if (lines.isEmpty()) View.GONE else View.VISIBLE
-        // Same width as the picture, so a long line wraps under it.
-        dates.maxWidth = findViewById<ImageView>(R.id.poster).layoutParams.width
     }
 
     /** The Continue Watching button, saying whether this title stays off that row. */
@@ -246,6 +194,22 @@ class DetailActivity : FragmentActivity() {
         keep.compoundDrawablePadding = Format.dp(this, 8)
     }
 
+    /**
+     * Under the picture: when the title was added, and when it was last watched. Each line can be
+     * turned off in Settings, under Title page.
+     */
+    private fun showDates() {
+        val dates = findViewById<TextView>(R.id.dates) ?: return
+        val lines = ArrayList<String>()
+        if (Prefs.showDateAdded(this)) Format.dateAgo(item.createdAt).takeIf { it.isNotEmpty() }?.let { lines += "Added $it" }
+        if (item.kind.playable && Prefs.showLastWatched(this)) {
+            Format.dateAgo(Progress.lastWatched(this, item)).takeIf { it.isNotEmpty() }?.let { lines += "Last watched $it" }
+        }
+        dates.text = lines.joinToString("\n")
+        dates.visibility = if (lines.isEmpty()) View.GONE else View.VISIBLE
+        findViewById<ImageView>(R.id.poster)?.layoutParams?.width?.takeIf { it > 0 }?.let { dates.maxWidth = it }
+    }
+
     override fun onResume() {
         super.onResume()
         showKeep()
@@ -271,7 +235,7 @@ class DetailActivity : FragmentActivity() {
         }
         play.requestFocus()
         if (extras.visibility == View.VISIBLE) {
-            extras.visibility = View.GONE
+            extras.visibility = View.INVISIBLE
             more.text = "More options \u25BE"
         }
         fitButtons()

@@ -7,14 +7,9 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:gravity="top"
+        android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="40dp"
-        android:paddingTop="32dp"
-        android:paddingEnd="40dp"
-        android:paddingBottom="112dp">
-        <!-- paddingBottom keeps a band free at the bottom of the screen for More options, so
-             opening it never moves anything else on the page. -->
+        android:padding="40dp">
 
         <LinearLayout
             android:layout_width="wrap_content"
@@ -23,8 +18,8 @@
 
             <ImageView
                 android:id="@+id/poster"
-                android:layout_width="230dp"
-                android:layout_height="345dp"
+                android:layout_width="207dp"
+                android:layout_height="310dp"
                 android:background="@color/placeholder"
                 android:contentDescription="@null"
                 android:scaleType="centerCrop" />
@@ -109,7 +104,7 @@
                 android:lineSpacingExtra="4dp"
                 android:maxLines="6"
                 android:textColor="#ECEFF1"
-                android:textSize="17sp" />
+                android:textSize="15sp" />
 
             <LinearLayout
                 android:id="@+id/buttons"
@@ -135,7 +130,8 @@
                     android:visibility="gone" />
             </LinearLayout>
 
-            <!-- Hide this title, and More options, which opens the extra settings below. -->
+            <!-- Hide this title and More options, with the options opening to their right.
+                 The options keep their space while closed, so opening them moves nothing. -->
             <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -156,79 +152,57 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="12dp"
+                    android:minWidth="150dp"
                     android:text="More options ▾" />
+
+                <!-- The options, closed (but holding their space) each time the page opens. -->
+                <LinearLayout
+                    android:id="@+id/extras"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="16dp"
+                    android:orientation="vertical"
+                    android:visibility="invisible">
+
+                <!-- Always show: stays on screen when watched, even with Hide watched titles on. -->
+                <Button
+                    android:id="@+id/keep"
+                    style="@style/SmallButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Always show, even when watched" />
+
+                <!-- Remove from Continue Watching: shown only while the title is on that row. -->
+                <Button
+                    android:id="@+id/remove_continue"
+                    style="@style/SmallButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:visibility="gone"
+                    android:text="Remove from Continue Watching" />
+
+                <!-- Keep out of Continue Watching: off by default, on when Repeat is set. -->
+                <Button
+                    android:id="@+id/no_continue"
+                    style="@style/SmallButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="Keep out of Continue Watching: Off" />
+
+                <!-- Repeat: off, replay once, twice or 3 times, or loop until stopped. The player's gear has it too. -->
+                <Button
+                    android:id="@+id/repeat"
+                    style="@style/SmallButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:drawableStart="@drawable/ic_repeat"
+                    android:drawablePadding="8dp"
+                    android:text="Repeat: Off" />
+                </LinearLayout>
             </LinearLayout>
-
-        </LinearLayout>
-    </LinearLayout>
-
-    <!-- More options: a band at the bottom of the screen, under the poster, in the room the
-         page keeps free for it (paddingBottom above). Closed each time the page opens, and
-         opening it moves nothing else. -->
-    <LinearLayout
-        android:id="@+id/extras"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom|start"
-        android:layout_marginStart="40dp"
-        android:layout_marginBottom="22dp"
-        android:orientation="vertical"
-        android:visibility="gone">
-
-        <LinearLayout
-            android:id="@+id/extras_row1"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal">
-
-            <!-- Always show: stays on screen when watched, even with Hide watched titles on. -->
-            <Button
-                android:id="@+id/keep"
-                style="@style/SmallButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:textSize="15sp"
-                android:text="Always show, even when watched" />
-
-            <!-- Repeat: off, replay once, twice or 3 times, or loop until stopped. The player's gear has it too. -->
-            <Button
-                android:id="@+id/repeat"
-                style="@style/SmallButton"
-                android:layout_marginStart="16dp"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:textSize="15sp"
-                android:drawableStart="@drawable/ic_repeat"
-                android:drawablePadding="8dp"
-                android:text="Repeat: Off" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/extras_row2"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:orientation="horizontal">
-
-            <!-- Remove from Continue Watching: shown only while the title is on that row. -->
-            <Button
-                android:id="@+id/remove_continue"
-                style="@style/SmallButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:textSize="15sp"
-                android:visibility="gone"
-                android:text="Remove from Continue Watching" />
-
-            <!-- Keep out of Continue Watching: off by default, on when Repeat is set. -->
-            <Button
-                android:id="@+id/no_continue"
-                style="@style/SmallButton"
-                android:layout_marginStart="16dp"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:textSize="15sp"
-                android:text="Keep out of Continue Watching: Off" />
         </LinearLayout>
     </LinearLayout>
 </FrameLayout>
