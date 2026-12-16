@@ -125,7 +125,8 @@
                     android:text="More options ▾" />
             </LinearLayout>
 
-            <!-- The extras, closed each time the page opens. -->
+            <!-- The extras, closed each time the page opens. Two to a row; a row that doesn't
+                 fit side by side stacks (see fitExtras). The description hides while they're open. -->
             <LinearLayout
                 android:id="@+id/extras"
                 android:layout_width="wrap_content"
@@ -133,44 +134,60 @@
                 android:orientation="vertical"
                 android:visibility="gone">
 
-                <!-- Always show: stays on screen when watched, even with Hide watched titles on. -->
-                <Button
-                    android:id="@+id/keep"
-                    style="@style/CompactButton"
+                <LinearLayout
+                    android:id="@+id/extras_row1"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:text="Always show, even when watched" />
+                    android:orientation="horizontal">
 
-                <!-- Remove from Continue Watching: shown only while the title is on that row. -->
-                <Button
-                    android:id="@+id/remove_continue"
-                    style="@style/CompactButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="Remove from Continue Watching"
-                    android:visibility="gone" />
+                    <!-- Always show: stays on screen when watched, even with Hide watched titles on. -->
+                    <Button
+                        android:id="@+id/keep"
+                        style="@style/CompactButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textSize="15sp"
+                        android:text="Always show, even when watched" />
 
-                <!-- Keep out of Continue Watching: off by default, on by default for titles set to Repeat. -->
-                <Button
-                    android:id="@+id/no_continue"
-                    style="@style/CompactButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="Keep out of Continue Watching: Off" />
+                    <!-- Repeat: off, replay once, twice or 3 times, or loop until stopped. The player's gear has it too. -->
+                    <Button
+                        android:id="@+id/repeat"
+                        style="@style/CompactButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textSize="15sp"
+                        android:drawableStart="@drawable/ic_repeat"
+                        android:drawablePadding="8dp"
+                        android:text="Repeat: Off" />
+                </LinearLayout>
 
-                <!-- Repeat: off, replay once, twice or 3 times, or loop until stopped. The player's gear has it too. -->
-                <Button
-                    android:id="@+id/repeat"
-                    style="@style/CompactButton"
+                <LinearLayout
+                    android:id="@+id/extras_row2"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:drawableStart="@drawable/ic_repeat"
-                    android:drawablePadding="8dp"
-                    android:text="Repeat: Off" />
+                    android:orientation="horizontal">
+
+                    <!-- Remove from Continue Watching: shown only while the title is on that row. -->
+                    <Button
+                        android:id="@+id/remove_continue"
+                        style="@style/CompactButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textSize="15sp"
+                        android:visibility="gone"
+                        android:text="Remove from Continue Watching" />
+
+                    <!-- Keep out of Continue Watching: off by default, on when Repeat is set. -->
+                    <Button
+                        android:id="@+id/no_continue"
+                        style="@style/CompactButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textSize="15sp"
+                        android:text="Keep out of Continue Watching: Off" />
+                </LinearLayout>
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>

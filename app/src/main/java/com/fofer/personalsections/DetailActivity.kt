@@ -134,12 +134,13 @@ class DetailActivity : FragmentActivity() {
             android.widget.Toast.makeText(this, "Removed from Continue Watching. It comes back if it's played again.", android.widget.Toast.LENGTH_LONG).show()
             noContinue.requestFocus()
             showNoContinue()
+            fitExtras()
         }
         repeat = findViewById(R.id.repeat)
         // A stream link doesn't play here, so it has nothing to repeat.
         repeat.visibility = if (Playback.isStrmLink(item)) View.GONE else View.VISIBLE
         repeat.compoundDrawableTintList = repeat.textColors
-        repeat.setOnClickListener { askRepeat(this, item) { showRepeat(); showNoContinue() } }
+        repeat.setOnClickListener { askRepeat(this, item) { showRepeat(); showNoContinue(); fitExtras() } }
     }
 
     /**
@@ -149,12 +150,52 @@ class DetailActivity : FragmentActivity() {
     private fun setExtras(open: Boolean) {
         extras.visibility = if (open) View.VISIBLE else View.GONE
         more.text = if (open) "Fewer options \u25B4" else "More options \u25BE"
-        // Give the description its room back, then shorten it again only if the buttons need it.
-        val row = findViewById<android.widget.LinearLayout>(R.id.buttons)
-        findViewById<TextView>(R.id.summary).maxLines =
-            if (row.orientation == android.widget.LinearLayout.VERTICAL) 4 else 6
-        fitHeight()
+        // The description steps aside while the options are open, so all of them fit on screen.
+        val summary = findViewById<TextView>(R.id.summary)
+        summary.visibility = if (open) View.GONE else View.VISIBLE
+        if (!open) {
+            // Give the description its room back, then shorten it again only if the buttons need it.
+            val row = findViewById<android.widget.LinearLayout>(R.id.buttons)
+            summary.maxLines = if (row.orientation == android.widget.LinearLayout.VERTICAL) 4 else 6
+            fitHeight()
+        } else {
+            fitExtras()
+        }
         if (open) keep.requestFocus() else more.requestFocus()
+    }
+
+    /** Puts each row of options side by side, or stacks a row whose buttons don't fit across. */
+    private fun fitExtras() {
+        val column = extras.parent as? View ?: return
+        for (id in listOf(R.id.extras_row1, R.id.extras_row2)) {
+            val row = findViewById<android.widget.LinearLayout>(id)
+            row.orientation = android.widget.LinearLayout.HORIZONTAL
+            val shown = (0 until row.childCount).map { row.getChildAt(it) }.filter { it.visibility == View.VISIBLE }
+            shown.forEachIndexed { i, v ->
+                (v.layoutParams as android.widget.LinearLayout.LayoutParams).apply {
+                    marginStart = if (i == 0) 0 else Format.dp(this@DetailActivity, 12); topMargin = 0
+                }
+                v.requestLayout()
+            }
+        }
+        column.post {
+            val room = column.width - column.paddingStart - column.paddingEnd
+            if (room <= 0) return@post
+            for (id in listOf(R.id.extras_row1, R.id.extras_row2)) {
+                val row = findViewById<android.widget.LinearLayout>(id)
+                row.measure(View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+                if (row.measuredWidth <= room) continue
+                row.orientation = android.widget.LinearLayout.VERTICAL
+                val shown = (0 until row.childCount).map { row.getChildAt(it) }.filter { it.visibility == View.VISIBLE }
+                shown.forEachIndexed { i, v ->
+                    (v.layoutParams as android.widget.LinearLayout.LayoutParams).apply {
+                        marginStart = 0; topMargin = if (i == 0) 0 else Format.dp(this@DetailActivity, 8)
+                    }
+                    v.requestLayout()
+                }
+            }
+        }
     }
 
     /** The Continue Watching button, saying whether this title stays off that row. */
@@ -217,6 +258,7 @@ class DetailActivity : FragmentActivity() {
         if (extras.visibility == View.VISIBLE) {
             extras.visibility = View.GONE
             more.text = "More options \u25BE"
+            findViewById<TextView>(R.id.summary).visibility = View.VISIBLE
         }
         fitButtons()
         fitHeight()
