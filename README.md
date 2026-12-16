@@ -166,6 +166,9 @@ Limits: search only covers what the rows load. Episodes inside a show are found 
 - **Under the picture:** when the title was added to your library ("Added Dec 2, 2026 (2 weeks
   ago)", from the server's `created_at`), and when it was last watched, if it has been. Each
   can be turned off in Settings, under Title page (**Show date added**, **Show last watched**).
+- **Long descriptions:** when a description is cut off, press Up from the buttons to
+  highlight it and OK to read the whole text in a window. A description that fits can't be
+  selected.
 - **Under the details:** up to 3 genres and up to 4 cast names, when the server sends them.
 - **Buttons:** Play (or Resume from) and Start over are big. Hide this title and **More
   options** are smaller. More options opens Always show, Remove from Continue Watching, Keep

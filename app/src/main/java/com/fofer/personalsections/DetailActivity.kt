@@ -106,7 +106,13 @@ class DetailActivity : FragmentActivity() {
         } else {
             notice.visibility = View.GONE
         }
-        findViewById<TextView>(R.id.summary).text = item.summary
+        findViewById<TextView>(R.id.summary).apply {
+            text = item.summary
+            // When the description is cut off, it can take focus (Up from the buttons), and OK
+            // opens the whole text. A description that fits is left alone.
+            setOnClickListener { showFullSummary() }
+            addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ -> markCutOff(v as TextView) }
+        }
         // Genres, then cast, on one line under the details.
         val credits = findViewById<TextView>(R.id.credits)
         val creditParts = ArrayList<String>()
@@ -208,6 +214,40 @@ class DetailActivity : FragmentActivity() {
         dates.text = lines.joinToString("\n")
         dates.visibility = if (lines.isEmpty()) View.GONE else View.VISIBLE
         findViewById<ImageView>(R.id.poster)?.layoutParams?.width?.takeIf { it > 0 }?.let { dates.maxWidth = it }
+    }
+
+    /** Lets the description take focus only while some of it is hidden. */
+    private fun markCutOff(t: TextView) {
+        val l = t.layout ?: return
+        val last = l.lineCount - 1
+        val cut = last >= 0 && (l.getEllipsisCount(last) > 0 || t.lineCount > t.maxLines)
+        if (t.isFocusable == cut) return
+        t.isFocusable = cut
+        t.isClickable = cut
+        if (!cut && t.hasFocus()) play.requestFocus()
+    }
+
+    /** The whole description in a window. Up and Down scroll it; Back closes it. */
+    private fun showFullSummary() {
+        val pad = Format.dp(this, 24)
+        val text = TextView(this).apply {
+            text = item.summary
+            textSize = 17f
+            setLineSpacing(Format.dp(this@DetailActivity, 4).toFloat(), 1f)
+            setTextColor(0xFFECEFF1.toInt())
+            setPadding(pad, Format.dp(this@DetailActivity, 8), pad, pad)
+        }
+        val scroll = android.widget.ScrollView(this).apply {
+            isFocusable = true
+            isFocusableInTouchMode = true
+            addView(text)
+        }
+        android.app.AlertDialog.Builder(this)
+            .setTitle(item.title)
+            .setView(scroll)
+            .setPositiveButton("Close", null)
+            .show()
+        scroll.requestFocus()
     }
 
     override fun onResume() {
