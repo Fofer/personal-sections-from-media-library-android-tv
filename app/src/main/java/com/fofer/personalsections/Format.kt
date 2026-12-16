@@ -32,6 +32,17 @@ object Format {
         return if (h > 0) String.format("%d:%02d:%02d", h, m, s) else String.format("%d:%02d", m, s)
     }
 
+    /** The time of day as Settings > Clock says: 12 or 24 hour, with or without AM/PM. */
+    fun timeOfDay(c: Context, ms: Long = System.currentTimeMillis()): String {
+        val cal = java.util.Calendar.getInstance().apply { timeInMillis = ms }
+        val h = cal.get(java.util.Calendar.HOUR_OF_DAY)
+        val m = cal.get(java.util.Calendar.MINUTE)
+        if (Prefs.clock24(c)) return String.format(Locale.US, "%d:%02d", h, m)
+        val h12 = if (h % 12 == 0) 12 else h % 12
+        val ampm = if (Prefs.clockAmPm(c)) (if (h < 12) " AM" else " PM") else ""
+        return String.format(Locale.US, "%d:%02d", h12, m) + ampm
+    }
+
     fun dp(c: Context, v: Int): Int = (v * c.resources.displayMetrics.density).roundToInt()
 
     private fun plural(n: Int, one: String, many: String) = if (n == 1) "1 $one" else "$n $many"

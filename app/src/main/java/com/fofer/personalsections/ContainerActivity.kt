@@ -139,7 +139,7 @@ class ContainerFragment : VerticalGridSupportFragment() {
      */
     private fun keepCard(): ActionCard =
         if (Hidden.isKept(requireContext(), container)) ActionCard(Action.KEEP, "Always show is on", "Select to turn it off")
-        else ActionCard(Action.KEEP, "Always show", "Stays on screen when watched")
+        else ActionCard(Action.KEEP, "Always show", "Stays here even after it's been watched")
 
     private fun pageCards(): List<ActionCard> {
         val (name, detail) = when (container.kind) {

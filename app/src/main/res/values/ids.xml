@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Remembers a title bar's own end padding, so the clock can add to it and take it back. -->
+    <item name="clock_pad" type="id" />
+</resources>

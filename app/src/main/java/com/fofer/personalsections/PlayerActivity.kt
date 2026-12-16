@@ -130,6 +130,54 @@ class PlayerActivity : FragmentActivity() {
         repeatLeft = savedInstanceState?.getInt("repeatLeft", Repeat.get(this, item)) ?: Repeat.get(this, item)
         // The gear in the controls opens this app's settings: Captions, Speed, Audio and Repeat.
         playerView.findViewById<View>(androidx.media3.ui.R.id.exo_settings)?.setOnClickListener { showSettings() }
+        setUpEndsAt()
+    }
+
+    // ---- "Ends at" beside the gear ----
+
+    private var endsAt: TextView? = null
+    private val endsTick = object : Runnable {
+        override fun run() {
+            showEndsAt()
+            endsAt?.postDelayed(this, 1000)
+        }
+    }
+
+    /** "Ends at 8:00 PM" just left of the gear, showing and hiding with the controls (a setting). */
+    private fun setUpEndsAt() {
+        if (!Prefs.showEndsAt(this)) return
+        val gear = playerView.findViewById<View>(androidx.media3.ui.R.id.exo_settings) ?: return
+        val bar = gear.parent as? android.view.ViewGroup ?: return
+        val t = TextView(this)
+        t.textSize = 18f
+        t.setTextColor(0xFFFFFFFF.toInt())
+        t.gravity = android.view.Gravity.CENTER_VERTICAL
+        t.setPaddingRelative(Format.dp(this, 8), 0, Format.dp(this, 12), 0)
+        t.isFocusable = false
+        t.visibility = View.GONE
+        bar.addView(t, bar.indexOfChild(gear), android.view.ViewGroup.LayoutParams(
+            android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+        ))
+        t.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) { v.removeCallbacks(endsTick); v.post(endsTick) }
+            override fun onViewDetachedFromWindow(v: View) { v.removeCallbacks(endsTick) }
+        })
+        endsAt = t
+    }
+
+    /** When it ends at the speed it's playing now. Hidden for anything with no known length. */
+    private fun showEndsAt() {
+        val t = endsAt ?: return
+        val p = player
+        val dur = p?.duration ?: C.TIME_UNSET
+        if (p == null || dur == C.TIME_UNSET || dur <= 0) {
+            t.visibility = View.GONE
+            return
+        }
+        val speed = p.playbackParameters.speed.takeIf { it > 0f } ?: 1f
+        val left = ((dur - p.currentPosition).coerceAtLeast(0L) / speed).toLong()
+        t.text = "Ends at " + Format.timeOfDay(this, System.currentTimeMillis() + left)
+        t.visibility = View.VISIBLE
     }
 
     override fun onStart() {

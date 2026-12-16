@@ -208,6 +208,12 @@ card's top right corner, and shows on the **Favorites** row under Just Added, mo
 first. The same steps say **Remove from Favorites** to take it off. Favorites are kept on this TV
 only; nothing changes on the Channels DVR server. The row can be turned off in Settings > Home rows.
 
+## Clock and "Ends at"
+
+- **Clock:** Settings > Clock puts the time in small letters in the top right corner of every screen except the player. Pick 12-hour or 24-hour, and whether 12-hour shows AM/PM. Off by default.
+- **Ends at:** while a video plays, the controls show when it will end at the current speed, next to the settings gear. It follows the clock's format. Settings > While playing turns it off.
+
+
 ## Home's card sizes
 
 Continue Watching keeps the size set in Settings. Just Added and the rows under it are drawn 15% smaller,

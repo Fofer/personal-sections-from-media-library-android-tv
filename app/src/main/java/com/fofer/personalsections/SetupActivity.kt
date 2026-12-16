@@ -146,12 +146,43 @@ class SetupActivity : FragmentActivity() {
         val scrollTitles = findViewById<CheckBox>(R.id.scroll_titles)
         scrollTitles.isChecked = Prefs.scrollTitles(this)
         scrollTitles.setOnCheckedChangeListener { _, on -> Prefs.setScrollTitles(this, on) }
+        // Clock: on or off, 12 or 24 hour, and AM/PM (12-hour only).
+        val showClock = findViewById<CheckBox>(R.id.show_clock)
+        val clock12 = findViewById<Button>(R.id.clock_12)
+        val clock24 = findViewById<Button>(R.id.clock_24)
+        val amPm = findViewById<CheckBox>(R.id.clock_am_pm)
+        fun showClockFormat() {
+            val is24 = Prefs.clock24(this)
+            clock12.text = (if (!is24) "✓ " else "") + "12-hour"
+            clock24.text = (if (is24) "✓ " else "") + "24-hour"
+            amPm.isEnabled = !is24
+            amPm.alpha = if (is24) 0.4f else 1f
+            ScreenClock.attach(this)
+        }
+        showClock.isChecked = Prefs.showClock(this)
+        showClock.setOnCheckedChangeListener { _, on -> Prefs.setShowClock(this, on); showClockFormat() }
+        clock12.setOnClickListener { Prefs.setClock24(this, false); showClockFormat() }
+        clock24.setOnClickListener { Prefs.setClock24(this, true); showClockFormat() }
+        amPm.isChecked = Prefs.clockAmPm(this)
+        amPm.setOnCheckedChangeListener { _, on -> Prefs.setClockAmPm(this, on); showClockFormat() }
+        showClockFormat()
+        val endsAt = findViewById<CheckBox>(R.id.show_ends_at)
+        endsAt.isChecked = Prefs.showEndsAt(this)
+        endsAt.setOnCheckedChangeListener { _, on -> Prefs.setShowEndsAt(this, on) }
         val continueRow = findViewById<CheckBox>(R.id.show_continue_row)
         continueRow.isChecked = Prefs.showContinueRow(this)
         continueRow.setOnCheckedChangeListener { _, on -> Prefs.setShowContinueRow(this, on) }
         val justAddedRow = findViewById<CheckBox>(R.id.show_just_added_row)
         justAddedRow.isChecked = Prefs.showJustAddedRow(this)
-        justAddedRow.setOnCheckedChangeListener { _, on -> Prefs.setShowJustAddedRow(this, on) }
+        // Just Added keeps only matters while the Just Added row is on, so it fades when off.
+        val daysRow = findViewById<View>(R.id.just_added_days_row)
+        fun showDaysEnabled(on: Boolean) {
+            daysRow.alpha = if (on) 1f else 0.4f
+            listOf(R.id.just_added_3, R.id.just_added_7, R.id.just_added_14, R.id.just_added_30)
+                .forEach { findViewById<View>(it).isEnabled = on }
+        }
+        justAddedRow.setOnCheckedChangeListener { _, on -> Prefs.setShowJustAddedRow(this, on); showDaysEnabled(on) }
+        showDaysEnabled(justAddedRow.isChecked)
         val favoritesRow = findViewById<CheckBox>(R.id.show_favorites_row)
         favoritesRow.isChecked = Prefs.showFavoritesRow(this)
         favoritesRow.setOnCheckedChangeListener { _, on -> Prefs.setShowFavoritesRow(this, on) }
@@ -271,7 +302,7 @@ class SetupActivity : FragmentActivity() {
             first?.requestFocus()
         } else {
             // Opening Settings again: start at the top of the page, like any settings screen.
-            findViewById<View>(R.id.size_small)?.requestFocus()
+            findViewById<View>(R.id.show_continue_row)?.requestFocus()
             (findViewById<View>(R.id.heading)?.parent?.parent as? android.widget.ScrollView)?.post {
                 (findViewById<View>(R.id.heading)?.parent?.parent as? android.widget.ScrollView)?.scrollTo(0, 0)
             }

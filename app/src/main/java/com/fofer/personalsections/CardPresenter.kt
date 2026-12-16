@@ -48,9 +48,11 @@ class CardPresenter(
         // Scroll long titles (a setting): the title runs while this card has focus. Leanback
         // keeps its own focus listener on the card (for the zoom), so this watches focus instead.
         val watch = android.view.ViewTreeObserver.OnGlobalFocusChangeListener { _, now ->
-            val title = card.findViewById<TextView>(androidx.leanback.R.id.title_text) ?: return@OnGlobalFocusChangeListener
-            val on = now === card && title.ellipsize == TextUtils.TruncateAt.MARQUEE
-            if (title.isSelected != on) title.isSelected = on
+            for (id in listOf(androidx.leanback.R.id.title_text, androidx.leanback.R.id.content_text)) {
+                val t = card.findViewById<TextView>(id) ?: continue
+                val on = now === card && t.ellipsize == TextUtils.TruncateAt.MARQUEE
+                if (t.isSelected != on) t.isSelected = on
+            }
         }
         card.addOnAttachStateChangeListener(object : android.view.View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(v: android.view.View) { v.viewTreeObserver.addOnGlobalFocusChangeListener(watch) }
@@ -97,7 +99,7 @@ class CardPresenter(
             }
             is ActionCard -> {
                 card.setMainImageDimensions(px(280), px(158))
-                fitText(card, px(280))
+                fitText(card, px(280), scrollDetail = true)
                 card.setMainImageScaleType(ImageView.ScaleType.CENTER_INSIDE)
                 card.titleText = item.title
                 card.contentText = item.detail
@@ -183,12 +185,14 @@ class CardPresenter(
     }
 
     /** Keeps the title and detail lines to the card's width, cut off with "…" if longer. */
-    private fun fitText(card: ImageCardView, widthPx: Int) {
+    private fun fitText(card: ImageCardView, widthPx: Int, scrollDetail: Boolean = false) {
         val scroll = Prefs.scrollTitles(card.context)
         for (id in listOf(androidx.leanback.R.id.title_text, androidx.leanback.R.id.content_text)) {
             val t = card.findViewById<TextView>(id) ?: continue
             t.maxWidth = widthPx
-            if (scroll && id == androidx.leanback.R.id.title_text) {
+            // Action cards' detail line always scrolls while highlighted, so it can be read in full.
+            val runs = if (id == androidx.leanback.R.id.title_text) scroll else scrollDetail
+            if (runs) {
                 // One line that scrolls sideways while the card is highlighted.
                 t.isSingleLine = true
                 t.maxLines = 1
@@ -204,6 +208,7 @@ class CardPresenter(
             }
         }
         card.findViewById<TextView>(androidx.leanback.R.id.title_text)?.isSelected = scroll && card.hasFocus()
+        card.findViewById<TextView>(androidx.leanback.R.id.content_text)?.isSelected = scrollDetail && card.hasFocus()
     }
 
     override fun onUnbindViewHolder(viewHolder: ViewHolder) {

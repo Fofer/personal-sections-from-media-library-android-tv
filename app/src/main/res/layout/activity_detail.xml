@@ -113,54 +113,68 @@
                 android:textColor="#ECEFF1"
                 android:textSize="15sp" />
 
-            <LinearLayout
-                android:id="@+id/buttons"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
-                android:orientation="horizontal">
-
-                <Button
-                    android:id="@+id/play"
-                    style="@style/BigButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Play" />
-
-                <Button
-                    android:id="@+id/start_over"
-                    style="@style/BigButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="16dp"
-                    android:text="Start over"
-                    android:visibility="gone" />
-            </LinearLayout>
-
-            <!-- Hide this title and More options, with the options opening to their right.
-                 The options keep their space while closed, so opening them moves nothing. -->
+            <!-- Play and Start over, Hide and More options on the left. The options open to their
+                 right, level with Play, so all of them stay on screen. -->
             <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
                 android:orientation="horizontal">
 
-                <!-- Hides the title on this TV only. Settings > Hidden titles brings it back. -->
-                <Button
-                    android:id="@+id/hide"
-                    style="@style/SmallButton"
+                <LinearLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Hide this title" />
+                    android:orientation="vertical">
 
-                <Button
-                    android:id="@+id/more"
-                    style="@style/SmallButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
-                    android:minWidth="150dp"
-                    android:text="More options ▸" />
+                    <LinearLayout
+                        android:id="@+id/buttons"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="24dp"
+                        android:orientation="horizontal">
+
+                        <Button
+                            android:id="@+id/play"
+                            style="@style/BigButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Play" />
+
+                        <Button
+                            android:id="@+id/start_over"
+                            style="@style/BigButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="16dp"
+                            android:text="Start over"
+                            android:visibility="gone" />
+                    </LinearLayout>
+
+                    <!-- Hide this title and More options, with the options opening to their right.
+                         The options keep their space while closed, so opening them moves nothing. -->
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:orientation="horizontal">
+
+                        <!-- Hides the title on this TV only. Settings > Hidden titles brings it back. -->
+                        <Button
+                            android:id="@+id/hide"
+                            style="@style/SmallButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Hide this title" />
+
+                        <Button
+                            android:id="@+id/more"
+                            style="@style/SmallButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:minWidth="150dp"
+                            android:text="More options ▸" />
+                    </LinearLayout>
+                </LinearLayout>
 
                 <!-- The options, closed (but holding their space) each time the page opens. -->
                 <LinearLayout
@@ -168,6 +182,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="16dp"
+                    android:layout_marginTop="24dp"
                     android:orientation="vertical"
                     android:visibility="invisible">
 

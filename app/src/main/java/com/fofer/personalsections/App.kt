@@ -38,7 +38,7 @@ class App : Application() {
                 if (visibleScreens == 0 && !activity.isChangingConfigurations) Reach.appBackground(activity)
             }
             override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
-            override fun onActivityResumed(activity: Activity) {}
+            override fun onActivityResumed(activity: Activity) { ScreenClock.attach(activity) }
             override fun onActivityPaused(activity: Activity) {}
             override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
             override fun onActivityDestroyed(activity: Activity) {}

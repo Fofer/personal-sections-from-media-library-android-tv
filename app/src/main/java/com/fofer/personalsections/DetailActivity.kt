@@ -346,10 +346,12 @@ class DetailActivity : FragmentActivity() {
         }
         if (startOver.visibility != View.VISIBLE) return
         row.post {
-            val column = row.parent as? View ?: return@post
+            // The options column sits to the right of the buttons, so take its width off.
+            val column = findViewById<View>(R.id.summary).parent as? View ?: return@post
+            val room = column.width - extras.width - Format.dp(this, 16)
             fun want(b: Button) = b.paint.measureText(b.text.toString()) + b.paddingStart + b.paddingEnd
             val needed = want(play) + want(startOver) + Format.dp(this, 16)
-            if (needed > column.width) {
+            if (needed > room) {
                 row.orientation = android.widget.LinearLayout.VERTICAL
                 (startOver.layoutParams as android.widget.LinearLayout.LayoutParams).apply {
                     marginStart = 0; topMargin = Format.dp(this@DetailActivity, 12)

@@ -22,6 +22,97 @@
             android:textSize="24sp"
             android:textStyle="bold" />
 
+        <!-- Home rows come first in Settings. -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                style="@style/CompactLabel"
+                android:layout_width="150dp"
+                android:layout_height="wrap_content"
+                android:text="Home rows" />
+
+            <CheckBox
+                android:id="@+id/show_continue_row"
+                style="@style/CompactButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:buttonTint="@color/big_button_text"
+                android:paddingStart="8dp"
+                android:text="Continue Watching" />
+
+            <CheckBox
+                android:id="@+id/show_just_added_row"
+                style="@style/CompactButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:buttonTint="@color/big_button_text"
+                android:paddingStart="8dp"
+                android:text="Just Added" />
+
+            <CheckBox
+                android:id="@+id/show_favorites_row"
+                style="@style/CompactButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:buttonTint="@color/big_button_text"
+                android:paddingStart="8dp"
+                android:text="Favorites" />
+        </LinearLayout>
+
+        <!-- How long a title stays on the Just Added row. Faded while Just Added is off. -->
+        <LinearLayout
+            android:id="@+id/just_added_days_row"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                style="@style/CompactLabel"
+                android:layout_width="150dp"
+                android:layout_height="wrap_content"
+                android:text="Just Added keeps" />
+
+            <Button
+                android:id="@+id/just_added_3"
+                style="@style/CompactButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="3 days" />
+
+            <Button
+                android:id="@+id/just_added_7"
+                style="@style/CompactButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:text="7 days" />
+
+            <Button
+                android:id="@+id/just_added_14"
+                style="@style/CompactButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:text="14 days" />
+
+            <Button
+                android:id="@+id/just_added_30"
+                style="@style/CompactButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:text="30 days" />
+        </LinearLayout>
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -264,7 +355,7 @@
                 android:text="Scroll long titles when highlighted" />
         </LinearLayout>
 
-        <!-- Home: the two rows at the top, each optional. -->
+        <!-- Clock: the time in the corner of every screen, and its format. -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -276,39 +367,44 @@
                 style="@style/CompactLabel"
                 android:layout_width="150dp"
                 android:layout_height="wrap_content"
-                android:text="Home rows" />
+                android:text="Clock" />
 
             <CheckBox
-                android:id="@+id/show_continue_row"
+                android:id="@+id/show_clock"
                 style="@style/CompactButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:buttonTint="@color/big_button_text"
                 android:paddingStart="8dp"
-                android:text="Continue Watching" />
+                android:text="Show the time" />
+
+            <Button
+                android:id="@+id/clock_12"
+                style="@style/CompactButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:text="12-hour" />
+
+            <Button
+                android:id="@+id/clock_24"
+                style="@style/CompactButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="24-hour" />
 
             <CheckBox
-                android:id="@+id/show_just_added_row"
+                android:id="@+id/clock_am_pm"
                 style="@style/CompactButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="12dp"
                 android:buttonTint="@color/big_button_text"
                 android:paddingStart="8dp"
-                android:text="Just Added" />
-
-            <CheckBox
-                android:id="@+id/show_favorites_row"
-                style="@style/CompactButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
-                android:buttonTint="@color/big_button_text"
-                android:paddingStart="8dp"
-                android:text="Favorites" />
+                android:text="AM/PM" />
         </LinearLayout>
 
-        <!-- How long a title stays on the Just Added row. -->
+        <!-- While playing: when it will end, beside the gear. -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -320,38 +416,16 @@
                 style="@style/CompactLabel"
                 android:layout_width="150dp"
                 android:layout_height="wrap_content"
-                android:text="Just Added keeps" />
+                android:text="While playing" />
 
-            <Button
-                android:id="@+id/just_added_3"
+            <CheckBox
+                android:id="@+id/show_ends_at"
                 style="@style/CompactButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="3 days" />
-
-            <Button
-                android:id="@+id/just_added_7"
-                style="@style/CompactButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
-                android:text="7 days" />
-
-            <Button
-                android:id="@+id/just_added_14"
-                style="@style/CompactButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
-                android:text="14 days" />
-
-            <Button
-                android:id="@+id/just_added_30"
-                style="@style/CompactButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
-                android:text="30 days" />
+                android:buttonTint="@color/big_button_text"
+                android:paddingStart="8dp"
+                android:text="Show when it will end" />
         </LinearLayout>
 
         <!-- Title page: dates under the picture. -->

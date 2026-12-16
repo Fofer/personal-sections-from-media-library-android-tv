@@ -148,6 +148,19 @@ object Prefs {
     fun setJustAddedDays(c: Context, v: Int) { sp(c).edit().putInt("just_added_days", v).apply() }
 
     /** Cards: a title too long for its card scrolls while the card is highlighted. */
+    /** The time in the corner of every screen (off at first). */
+    fun showClock(c: Context): Boolean = sp(c).getBoolean("show_clock", false)
+    fun setShowClock(c: Context, v: Boolean) { sp(c).edit().putBoolean("show_clock", v).apply() }
+    /** 24-hour time for the clock and "Ends at"; 12-hour otherwise. */
+    fun clock24(c: Context): Boolean = sp(c).getBoolean("clock_24", false)
+    fun setClock24(c: Context, v: Boolean) { sp(c).edit().putBoolean("clock_24", v).apply() }
+    /** AM/PM after 12-hour times. */
+    fun clockAmPm(c: Context): Boolean = sp(c).getBoolean("clock_am_pm", true)
+    fun setClockAmPm(c: Context, v: Boolean) { sp(c).edit().putBoolean("clock_am_pm", v).apply() }
+    /** "Ends at 8:00 PM" beside the gear while something plays. */
+    fun showEndsAt(c: Context): Boolean = sp(c).getBoolean("show_ends_at", true)
+    fun setShowEndsAt(c: Context, v: Boolean) { sp(c).edit().putBoolean("show_ends_at", v).apply() }
+
     fun scrollTitles(c: Context): Boolean = sp(c).getBoolean("scroll_titles", false)
     fun setScrollTitles(c: Context, v: Boolean) { sp(c).edit().putBoolean("scroll_titles", v).apply() }
 
