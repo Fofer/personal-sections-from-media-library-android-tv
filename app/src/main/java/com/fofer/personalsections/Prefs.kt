@@ -139,7 +139,16 @@ object Prefs {
     }
 
     /** Changes whenever the server, the chosen sections or the Resume progress setting change, so home reloads. */
-    fun key(c: Context): String = server(c) + "#" + sectionIds(c).joinToString(",") + "#" + resumeMode(c)
+    fun key(c: Context): String = server(c) + "#" + sectionIds(c).joinToString(",") + "#" + resumeMode(c) +
+        "#" + showContinueRow(c) + "#" + showJustAddedRow(c)
+
+    /** Home: the Continue Watching row. */
+    fun showContinueRow(c: Context): Boolean = sp(c).getBoolean("show_continue_row", true)
+    fun setShowContinueRow(c: Context, v: Boolean) { sp(c).edit().putBoolean("show_continue_row", v).apply() }
+
+    /** Home: the Just Added row. */
+    fun showJustAddedRow(c: Context): Boolean = sp(c).getBoolean("show_just_added_row", true)
+    fun setShowJustAddedRow(c: Context, v: Boolean) { sp(c).edit().putBoolean("show_just_added_row", v).apply() }
 
     /**
      * "100.1.2.3" -> "http://100.1.2.3:8089". Keeps a scheme, port or path that was typed.

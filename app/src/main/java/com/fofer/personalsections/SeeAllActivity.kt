@@ -75,7 +75,7 @@ class SeeAllFragment : VerticalGridSupportFragment() {
     /** Every title in the row, in the row's own order. */
     private var all: List<LibraryItem> = emptyList()
     private var shown: List<LibraryItem> = emptyList()
-    private var sort = SeeAll.Sort.ROW
+    private var sort = SeeAll.Sort.ADDED_SECTION
     private var filter = SeeAll.ALL
     private var loadedGen = -1
     private var selected = 0

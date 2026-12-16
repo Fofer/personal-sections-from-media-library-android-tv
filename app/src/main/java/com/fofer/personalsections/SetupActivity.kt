@@ -143,6 +143,12 @@ class SetupActivity : FragmentActivity() {
         val autoNext = findViewById<CheckBox>(R.id.auto_next)
         autoNext.isChecked = Prefs.autoNext(this)
         autoNext.setOnCheckedChangeListener { _, on -> Prefs.setAutoNext(this, on) }
+        val continueRow = findViewById<CheckBox>(R.id.show_continue_row)
+        continueRow.isChecked = Prefs.showContinueRow(this)
+        continueRow.setOnCheckedChangeListener { _, on -> Prefs.setShowContinueRow(this, on) }
+        val justAddedRow = findViewById<CheckBox>(R.id.show_just_added_row)
+        justAddedRow.isChecked = Prefs.showJustAddedRow(this)
+        justAddedRow.setOnCheckedChangeListener { _, on -> Prefs.setShowJustAddedRow(this, on) }
         val dateInSection = findViewById<CheckBox>(R.id.show_date_in_section)
         dateInSection.isChecked = Prefs.showDateInSection(this)
         dateInSection.setOnCheckedChangeListener { _, on -> Prefs.setShowDateInSection(this, on) }
@@ -230,15 +236,24 @@ class SetupActivity : FragmentActivity() {
         // Same server: keep what was ticked before (minus any section that's gone).
         picked = if (addr == Prefs.server(this)) SectionPicks.sortedBy(Prefs.sectionIds(this), order) else emptyList()
         if (picked.isNotEmpty() && picked != Prefs.sectionIds(this)) save()
-        var focus: View? = null
+        var first: View? = null
         for (s in found) {
             val row = sectionRow(s)
             list.addView(row)
-            if (focus == null || s.id == picked.firstOrNull()) focus = row
+            if (first == null) first = row
         }
         showCount()
         done.visibility = View.VISIBLE
-        focus?.requestFocus()
+        if (picked.isEmpty()) {
+            // Setting up: nothing chosen yet, so start on the sections to pick from.
+            first?.requestFocus()
+        } else {
+            // Opening Settings again: start at the top of the page, like any settings screen.
+            findViewById<View>(R.id.size_small)?.requestFocus()
+            (findViewById<View>(R.id.heading)?.parent?.parent as? android.widget.ScrollView)?.post {
+                (findViewById<View>(R.id.heading)?.parent?.parent as? android.widget.ScrollView)?.scrollTo(0, 0)
+            }
+        }
     }
 
     /**

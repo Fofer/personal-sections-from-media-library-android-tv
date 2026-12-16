@@ -308,12 +308,13 @@ class MainFragment : BrowseSupportFragment() {
     private fun topRows(c: Context, rows: List<RowData>): List<RowData> {
         val out = ArrayList<RowData>()
         continueRow(c, rows)?.let { out += it }
-        Repo.justAdded(c).takeIf { it.isNotEmpty() }?.let { out += RowData(JustAdded.TITLE, it) }
+        if (Prefs.showJustAddedRow(c)) Repo.justAdded(c).takeIf { it.isNotEmpty() }?.let { out += RowData(JustAdded.TITLE, it) }
         return out
     }
 
     /** The Continue Watching row for these rows, or null when nothing is part watched. */
     private fun continueRow(c: Context, rows: List<RowData>): RowData? {
+        if (!Prefs.showContinueRow(c)) return null
         val onScreen = rows.filter { it.title != ContinueWatching.TITLE && it.title != JustAdded.TITLE }
             .flatMap { r -> r.items.filterIsInstance<LibraryItem>() }
         val items = ContinueWatching.items(c, onScreen)

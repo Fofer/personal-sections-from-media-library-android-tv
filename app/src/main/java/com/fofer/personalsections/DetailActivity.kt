@@ -161,7 +161,7 @@ class DetailActivity : FragmentActivity() {
      */
     private fun setExtras(open: Boolean) {
         extras.visibility = if (open) View.VISIBLE else View.INVISIBLE
-        more.text = if (open) "Fewer options \u25B4" else "More options \u25BE"
+        more.text = if (open) "Fewer options \u25C2" else "More options \u25B8"
         // Closed, the options still hold their space, so opening them moves nothing.
         if (open) keep.requestFocus() else more.requestFocus()
     }
@@ -285,7 +285,7 @@ class DetailActivity : FragmentActivity() {
         play.requestFocus()
         if (extras.visibility == View.VISIBLE) {
             extras.visibility = View.INVISIBLE
-            more.text = "More options \u25BE"
+            more.text = "More options \u25B8"
         }
         fitButtons()
         fitHeight()

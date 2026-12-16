@@ -174,8 +174,12 @@ The app keeps two "added" dates for each title:
   date, so nothing jumps around; anything that turns up after that gets the time the app
   noticed it. Kept on the TV only.
 
-Home rows sorted by date added use the section date, so a title you just added comes first.
-See all offers both: **Recently added to this section** and **Recently added to Channels**.
+Home rows sorted by date added, and rows with no sort of their own, use the section date, so
+a title you just added comes first. A row sorted another way on the server keeps that order.
+See all opens sorted by **Recently added to this section** until you pick another sort for
+that row (remembered per row), and also offers **Recently added to Channels** and **Row order**.
+
+Continue Watching and Just Added are both optional: Settings > Home rows.
 
 **Just Added** sits under Continue Watching: movies, shows and videos added to the section
 in the last 14 days, newest first, all in one row. It shows only when there's something new.

@@ -125,7 +125,8 @@ object RowQuery {
         // [Inference] "forward" = newest first for dates, A to Z for titles.
         items = when (row.sortType) {
             "alpha" -> items.sortedBy { sortTitle(it.title) }
-            "date_added" -> items.sortedByDescending(added)
+            // A row with no sort of its own shows what was added to the section most recently first.
+            "date_added", "" -> items.sortedByDescending(added)
             "date_updated" -> items.sortedByDescending { it.updatedAt }
             "date_released" -> items.sortedByDescending { it.releaseDate.ifBlank { it.releaseYear.toString() } }
             "date_watched" -> items.sortedByDescending { lastWatched(it) }

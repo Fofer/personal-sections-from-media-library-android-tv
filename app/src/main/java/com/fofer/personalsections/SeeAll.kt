@@ -24,7 +24,8 @@ object SeeAll {
         UPDATED("updated", "Recently updated");
 
         companion object {
-            fun of(id: String?): Sort = values().firstOrNull { it.id == id } ?: ROW
+            /** Until a sort is picked for the row, See all shows the newest to the section first. */
+            fun of(id: String?): Sort = values().firstOrNull { it.id == id } ?: ADDED_SECTION
         }
     }
 

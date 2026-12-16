@@ -160,7 +160,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="12dp"
                     android:minWidth="150dp"
-                    android:text="More options ▾" />
+                    android:text="More options ▸" />
 
                 <!-- The options, closed (but holding their space) each time the page opens. -->
                 <LinearLayout
