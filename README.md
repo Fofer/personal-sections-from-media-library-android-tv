@@ -109,6 +109,9 @@ Open **Settings** from the **Options** row at the bottom of the home screen.
 - Video group rows write what they tried to logcat, tag `PersonalSections`.
 - Every time the app opens or comes back to the front, it shows the copy saved on the
   TV right away, then checks the server for new titles and updates the rows that changed.
+  This happens every time the app is opened or comes back to the front, so new titles show
+  without pressing Refresh. Refresh (under Options) checks again on demand, and its arrows
+  spin while it does.
 - Row types it shows:
   - `movies`, `shows`, `episodes` from `/api/v1/{type}`
   - `videos` from `/api/v1/videos`, filtered by the row's rules (labels may be a list or a

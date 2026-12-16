@@ -2,6 +2,7 @@ package com.fofer.personalsections
 
 import android.content.Context
 import android.content.Intent
+import android.view.View
 import android.os.Bundle
 import android.util.Log
 import android.widget.Toast
@@ -55,7 +56,7 @@ class MainFragment : BrowseSupportFragment() {
         // Search sits at the top left of the title bar; Up from the first row reaches it.
         searchAffordanceColor = ContextCompat.getColor(c, R.color.accent_text)
         setOnSearchClickedListener { SearchActivity.start(requireContext(), null, "") }
-        onItemViewClickedListener = OnItemViewClickedListener { _, item, _, _ -> onClick(item) }
+        onItemViewClickedListener = OnItemViewClickedListener { vh, item, _, _ -> onClick(item, vh?.view) }
         showMessage(ActionCard(Action.NONE, "Loading…", "One moment"))
     }
 
@@ -104,7 +105,31 @@ class MainFragment : BrowseSupportFragment() {
         drawnSize = Prefs.cardSize(c)
     }
 
-    private fun onClick(item: Any?) {
+    /** The Refresh card's arrows spin while it checks the server. */
+    private var spin: android.animation.ObjectAnimator? = null
+
+    private fun spinRefresh(view: View?) {
+        val icon = (view as? androidx.leanback.widget.ImageCardView)?.mainImageView ?: return
+        spin?.cancel()
+        spin = android.animation.ObjectAnimator.ofFloat(icon, View.ROTATION, 0f, 360f).apply {
+            duration = 900L
+            repeatCount = android.animation.ValueAnimator.INFINITE
+            interpolator = android.view.animation.LinearInterpolator()
+            start()
+        }
+        val started = System.currentTimeMillis()
+        loadJob?.invokeOnCompletion {
+            // Spin for at least a second, so a quick check still shows that it happened.
+            val wait = (1000L - (System.currentTimeMillis() - started)).coerceAtLeast(0L)
+            icon.postDelayed({
+                spin?.cancel()
+                spin = null
+                icon.rotation = 0f
+            }, wait)
+        }
+    }
+
+    private fun onClick(item: Any?, view: View? = null) {
         val c = requireContext()
         when (item) {
             is LibraryItem ->
@@ -114,6 +139,7 @@ class MainFragment : BrowseSupportFragment() {
                 Action.REFRESH, Action.RETRY -> {
                     Repo.clear(c)
                     load(keyChanged = false)
+                    if (item.action == Action.REFRESH) spinRefresh(view)
                 }
                 Action.RECHECK -> load(keyChanged = false)
                 Action.SEARCH -> SearchActivity.start(c, null, "")

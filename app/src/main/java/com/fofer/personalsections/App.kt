@@ -25,6 +25,7 @@ class App : Application() {
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             override fun onActivityStarted(activity: Activity) {
                 if (visibleScreens == 0) {
+                    Repo.stale()
                     foregroundGen++
                     Reach.appForeground(activity)
                 }

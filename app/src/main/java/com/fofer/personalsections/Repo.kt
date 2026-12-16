@@ -39,6 +39,15 @@ object Repo {
         cacheDir(c).listFiles()?.forEach { it.delete() }
     }
 
+    /**
+     * Marks everything fetched so far as old, so the next load asks the server again. Called
+     * each time the app comes to the front, so new titles show without pressing Refresh.
+     * The saved copies stay, so the screen still fills at once.
+     */
+    fun stale() {
+        synchronized(memory) { for (k in memory.keys.toList()) memory[k] = 0L to memory[k]!!.second }
+    }
+
     private fun cacheDir(c: Context) = File(c.cacheDir, "channels").also { it.mkdirs() }
 
     private fun hash(s: String): String =
