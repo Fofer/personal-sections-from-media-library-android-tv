@@ -35,6 +35,7 @@ class DetailActivity : FragmentActivity() {
     private lateinit var keep: Button
     private lateinit var repeat: Button
     private lateinit var noContinue: Button
+    private lateinit var removeContinue: Button
     private lateinit var more: Button
     private lateinit var extras: View
 
@@ -127,6 +128,13 @@ class DetailActivity : FragmentActivity() {
             toggleNoContinue(this, item)
             showNoContinue()
         }
+        removeContinue = findViewById(R.id.remove_continue)
+        removeContinue.setOnClickListener {
+            ContinueWatching.remove(this, item)
+            android.widget.Toast.makeText(this, "Removed from Continue Watching. It comes back if it's played again.", android.widget.Toast.LENGTH_LONG).show()
+            noContinue.requestFocus()
+            showNoContinue()
+        }
         repeat = findViewById(R.id.repeat)
         // A stream link doesn't play here, so it has nothing to repeat.
         repeat.visibility = if (Playback.isStrmLink(item)) View.GONE else View.VISIBLE
@@ -152,6 +160,8 @@ class DetailActivity : FragmentActivity() {
     /** The Continue Watching button, saying whether this title stays off that row. */
     private fun showNoContinue() {
         noContinue.text = NoContinue.buttonLabel(this, item)
+        // Remove from Continue Watching shows only while the title is on that row.
+        removeContinue.visibility = if (ContinueWatching.isOnRow(this, item)) View.VISIBLE else View.GONE
     }
 
     /** The Repeat button, saying what it's set to for this title. */

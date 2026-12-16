@@ -142,6 +142,16 @@
                     android:layout_marginTop="8dp"
                     android:text="Always show, even when watched" />
 
+                <!-- Remove from Continue Watching: shown only while the title is on that row. -->
+                <Button
+                    android:id="@+id/remove_continue"
+                    style="@style/CompactButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="Remove from Continue Watching"
+                    android:visibility="gone" />
+
                 <!-- Keep out of Continue Watching: off by default, on by default for titles set to Repeat. -->
                 <Button
                     android:id="@+id/no_continue"

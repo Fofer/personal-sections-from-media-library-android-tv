@@ -82,6 +82,17 @@ object ContinueWatching {
         Changes.fire()
     }
 
+    /**
+     * True when this title would show on the row now: part watched, not kept out, not hidden,
+     * and not removed since it was last played.
+     */
+    fun isOnRow(c: Context, item: LibraryItem): Boolean {
+        if (!item.kind.playable || !Progress.canResume(c, item) || NoContinue.excluded(c, item)) return false
+        if (Hidden.filter(c)(item)) return false
+        val removed = dismissals(c).getLong(key(item), 0L)
+        return removed == 0L || Progress.lastWatched(c, item) > removed
+    }
+
     /** Drops a title from the saved row without marking it removed (after a reset). */
     @Synchronized
     fun forget(c: Context, item: LibraryItem) {

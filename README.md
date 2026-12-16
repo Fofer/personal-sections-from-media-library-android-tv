@@ -172,7 +172,8 @@ Limits: search only covers what the rows load. Episodes inside a show are found 
   the same bar. It goes with the "x min left" line and uses
   the same position. Watched titles and titles not started have no bar.
 - **Remove from Continue Watching:** press and hold Select on a card in that row. It takes the
-  title off the row on this TV only. Its resume spot stays (Resume from still shows on its
+  title off the row on this TV only. The same button is under **More options** on the title's
+  page while it's on the row. Its resume spot stays (Resume from still shows on its
   page), and nothing changes on the server. Playing it again later puts it back on the row.
 - **Keep out of Continue Watching:** a button under **More options** on a movie, episode or
   video's own page, reading On or Off. It's Off by default. Setting a title to **Repeat** (any
