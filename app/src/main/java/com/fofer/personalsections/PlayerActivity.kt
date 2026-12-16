@@ -128,7 +128,7 @@ class PlayerActivity : FragmentActivity() {
         findViewById<Button>(R.id.cancel_next).setOnClickListener { finish() }
 
         repeatLeft = savedInstanceState?.getInt("repeatLeft", Repeat.get(this, item)) ?: Repeat.get(this, item)
-        // The gear in the controls opens this app's settings: Repeat, Captions, Speed and Audio.
+        // The gear in the controls opens this app's settings: Captions, Speed, Audio and Repeat.
         playerView.findViewById<View>(androidx.media3.ui.R.id.exo_settings)?.setOnClickListener { showSettings() }
     }
 
@@ -288,13 +288,12 @@ class PlayerActivity : FragmentActivity() {
     }
 
     /**
-     * The gear: Repeat, Captions, Speed, and Audio when the video has more than one audio
-     * track. It takes the place of the player's own gear menu, which had Speed and Audio.
+     * The gear: Captions, Speed, Audio when the video has more than one audio track, and
+     * Repeat last. It takes the place of the player's own gear menu, which had Speed and Audio.
      */
     private fun showSettings() {
         val p = player ?: return
         val rows = ArrayList<Pair<String, () -> Unit>>()
-        rows += Repeat.playerRow(Repeat.get(this, item), repeatLeft) to { chooseRepeat() }
         val captionsRow = when {
             hasCaptions == false -> "Captions: none in this video"
             captionsOn -> "Captions: On"
@@ -307,6 +306,8 @@ class PlayerActivity : FragmentActivity() {
             val now = audio.indexOfFirst { it.isSelected }
             rows += "Audio: ${if (now >= 0) audioLabel(audio[now], now) else "Automatic"}" to { chooseAudio() }
         }
+        // Repeat is always the last line.
+        rows += Repeat.playerRow(Repeat.get(this, item), repeatLeft) to { chooseRepeat() }
         AlertDialog.Builder(this)
             .setTitle("Settings")
             .setItems(rows.map { it.first }.toTypedArray()) { _, i -> rows[i].second() }

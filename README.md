@@ -209,9 +209,9 @@ party or an event, a title can repeat:
 
 Set it in either place:
 
-- **While it plays:** bring up the controls and select the **gear**. The first line is Repeat,
-  with how many replays are left. The gear also has Captions, Speed, and Audio when a video has
-  more than one audio track. A remote with a Menu key opens the same list.
+- **While it plays:** bring up the controls and select the **gear**. It lists Captions, then
+  Speed, then Audio (only when a video has more than one audio track), and Repeat last, with how
+  many replays are left. A remote with a Menu key opens the same list.
 - **On the title's page:** the last button, **Repeat**, says what it's set to. Select it to
   change it or turn it off.
 
