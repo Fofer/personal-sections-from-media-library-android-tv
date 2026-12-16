@@ -1,6 +1,6 @@
 # Personal Sections from Media Library (Android TV)
 
-<img src="docs/icon.png" width="128" alt="App icon"> <img src="docs/banner.png" width="320" alt="App banner">
+<img src="docs/banner.png" width="320" alt="App banner">
 
 > An unofficial, independent app that works with a Channels DVR Server. It was not made
 > or endorsed by the Channels team, and it doesn't use their name or logo as its own.
