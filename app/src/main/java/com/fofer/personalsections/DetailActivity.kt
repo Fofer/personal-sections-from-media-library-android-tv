@@ -347,9 +347,22 @@ fun askRepeat(c: Context, item: LibraryItem, after: (Int) -> Unit) {
     android.app.AlertDialog.Builder(c)
         .setTitle("Repeat \"${Format.displayName(item)}\"")
         .setSingleChoiceItems(choices.map { Repeat.choiceLine(it) }.toTypedArray(), choices.indexOf(now)) { d, i ->
-            Repeat.set(c, item, choices[i])
+            val n = choices[i]
+            Repeat.set(c, item, n)
+            // A new Repeat choice resets Keep out of Continue Watching: on for Repeat, off for Off.
+            NoContinue.reset(c, item)
             d.dismiss()
-            after(choices[i])
+            if (n == Repeat.OFF) {
+                after(n)
+            } else {
+                android.app.AlertDialog.Builder(c)
+                    .setTitle("Kept out of Continue Watching")
+                    .setMessage("Videos set to Repeat are kept out of Continue Watching automatically. You can change this under More options on the title's page.")
+                    .setPositiveButton("OK", null)
+                    .setNegativeButton("Keep it in Continue Watching") { _, _ -> NoContinue.set(c, item, false) }
+                    .setOnDismissListener { after(n) }
+                    .show()
+            }
         }
         .setNegativeButton("Cancel", null)
         .show()

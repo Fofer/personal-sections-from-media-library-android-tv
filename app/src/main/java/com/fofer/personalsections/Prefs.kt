@@ -420,6 +420,15 @@ object NoContinue {
         Changes.fire()
     }
 
+    /**
+     * Drops any earlier choice, so it follows Repeat again. Called whenever Repeat changes: a
+     * title put on Repeat goes back to kept out, and one set back to Off goes back in.
+     */
+    fun reset(c: Context, item: LibraryItem) {
+        sp(c).edit().remove(Hidden.key(item)).apply()
+        Changes.fire()
+    }
+
     /** The title page's button. */
     fun buttonLabel(c: Context, item: LibraryItem): String =
         "Keep out of Continue Watching: " + if (excluded(c, item)) "On" else "Off"

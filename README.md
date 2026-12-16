@@ -175,12 +175,12 @@ Limits: search only covers what the rows load. Episodes inside a show are found 
   title off the row on this TV only. Its resume spot stays (Resume from still shows on its
   page), and nothing changes on the server. Playing it again later puts it back on the row.
 - **Keep out of Continue Watching:** a button under **More options** on a movie, episode or
-  video's own page, reading
-  On or Off. It's Off by default, except for a title set to **Repeat** (any replay or loop),
-  where it turns On by itself so a fireplace or aquarium video doesn't sit on the row. Either way,
-  select it to switch. While On, the title never shows on the row on this TV, even after it's
-  played again. Resume from, the played bar and the server's progress don't change. The code is
-  `NoContinue` in `Prefs.kt`.
+  video's own page, reading On or Off. It's Off by default. Setting a title to **Repeat** (any
+  replay or loop) turns it On right away, so a fireplace or aquarium video doesn't sit on the
+  row, and a note says so with a **Keep it in Continue Watching** button. Setting Repeat back
+  to Off turns it Off again. Select the button any time to switch. While On, the title never
+  shows on the row on this TV, even after it's played again. Resume from, the played bar and
+  the server's progress don't change. The code is `NoContinue` in `Prefs.kt`.
 - **Next episode:** when an episode ends, an "Up next" box shows the next one in story order
   with a 10 second countdown. **Play now** starts it, **Cancel** or Back goes back to the
   episode list. Turn it off in Settings.
