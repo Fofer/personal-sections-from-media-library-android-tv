@@ -88,6 +88,12 @@ Open **Settings** from the **Options** row at the bottom of the home screen.
   Inside a show, watched episodes stay listed so the show can be rewatched. The exception:
   titles marked **Always show** stay on screen even when watched (see Hiding titles). Settings
   says so under the option.
+- **Home rows:** Continue Watching and Just Added, each can be turned off (both on by
+  default) for a home screen with just your movies, shows and videos.
+- **Just Added keeps:** how long a title stays on the Just Added row after it's added to the
+  section: 3, 7, 14 (default) or 30 days.
+- **Title page:** which lines show under the picture: **Date added to section**, **Date added
+  to library** and **Last watched** (all on by default).
 - **Hidden titles:** lists every hidden title, with an **Unhide** button on each (see below).
 - **Server address:** type a new address and press **Find sections**.
 - **Sections:** tick as many as you like (at least one). Each tick is saved right away, and home reloads from the
