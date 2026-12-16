@@ -109,6 +109,15 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:text="Hide this title" />
+
+            <!-- Always show: stays on screen when watched, even with Hide watched titles on. -->
+            <Button
+                android:id="@+id/keep"
+                style="@style/CompactButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="Always show, even when watched" />
         </LinearLayout>
     </LinearLayout>
 </FrameLayout>

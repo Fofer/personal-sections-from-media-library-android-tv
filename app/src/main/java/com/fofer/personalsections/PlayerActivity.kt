@@ -21,6 +21,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -82,6 +83,7 @@ class PlayerActivity : FragmentActivity() {
     private var captionsOn = false
     /** Null until the tracks are known; then whether the video has any captions. */
     private var hasCaptions: Boolean? = null
+    private lateinit var dataSource: DefaultDataSource.Factory
 
     private lateinit var upNext: View
     private var nextLookup: Deferred<LibraryItem?>? = null
@@ -127,8 +129,9 @@ class PlayerActivity : FragmentActivity() {
         if (!::item.isInitialized) return
         // Links inside .strm files can redirect between http and https (archive.org does).
         val http = DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true)
+        dataSource = DefaultDataSource.Factory(this, http)
         val p = ExoPlayer.Builder(this)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(this, http)))
+            .setMediaSourceFactory(DefaultMediaSourceFactory(dataSource, Captions.extractors()))
             .setSeekBackIncrementMs(10_000)
             .setSeekForwardIncrementMs(30_000)
             .build()
@@ -202,7 +205,17 @@ class PlayerActivity : FragmentActivity() {
     private fun start(p: ExoPlayer, url: String, mimeType: String?, startMs: Long) {
         val b = MediaItem.Builder().setUri(url)
         mimeType?.let { b.setMimeType(it) }
-        p.setMediaItem(b.build(), startMs)
+        val mediaItem = b.build()
+        if (mimeType == MimeTypes.APPLICATION_M3U8) {
+            // HLS reads with Captions.hlsExtractors(), so a recording's captions are found.
+            @Suppress("DEPRECATION")
+            val hls = HlsMediaSource.Factory(dataSource)
+                .setExtractorFactory(Captions.hlsExtractors())
+                .experimentalParseSubtitlesDuringExtraction(true)
+            p.setMediaSource(hls.createMediaSource(mediaItem), startMs)
+        } else {
+            p.setMediaItem(mediaItem, startMs)
+        }
         p.playWhenReady = true
         p.prepare()
     }

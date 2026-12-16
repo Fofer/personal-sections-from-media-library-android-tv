@@ -62,12 +62,7 @@ class CardPresenter(private val continueRow: Boolean = false) : Presenter() {
                     placeholder(ph)
                     error(ph)
                 }
-                // Seasons only show inside a show, which has its own Hide button.
-                if (item.kind != Kind.SEASON) {
-                    card.setOnLongClickListener { showMenu(it.context, item); true }
-                } else {
-                    noMenu(card)
-                }
+                card.setOnLongClickListener { showMenu(it.context, item); true }
             }
             is SeeAllCard -> {
                 card.setMainImageDimensions(px(280), px(158))
@@ -116,6 +111,9 @@ class CardPresenter(private val continueRow: Boolean = false) : Presenter() {
             }
         }
         choices += Format.hideLabel(item) to { askToHide(c, item) {} }
+        if (item.kind != Kind.COLLECTION) {
+            choices += Format.keepLabel(Hidden.isKept(c, item)) to { toggleKeep(c, item) }
+        }
         android.app.AlertDialog.Builder(c)
             .setTitle(Format.displayName(item))
             .setItems(choices.map { it.first }.toTypedArray()) { _, which -> choices[which].second() }

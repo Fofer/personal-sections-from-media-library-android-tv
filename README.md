@@ -75,7 +75,9 @@ Open **Settings** from the **Options** row at the bottom of the home screen.
 - **Captions always on:** every video starts with captions on.
 - **Play next episode automatically** (on by default).
 - **Hide watched titles:** watched movies, episodes and videos leave home, See all and Search.
-  Inside a show, watched episodes stay listed so the show can be rewatched.
+  Inside a show, watched episodes stay listed so the show can be rewatched. The exception:
+  titles marked **Always show** stay on screen even when watched (see Hiding titles). Settings
+  says so under the option.
 - **Hidden titles:** lists every hidden title, with an **Unhide** button on each (see below).
 - **Server address:** type a new address and press **Find sections**.
 - **Sections:** tick as many as you like (at least one). Each tick is saved right away, and home reloads from the
@@ -162,7 +164,9 @@ Limits: search only covers what the rows load. Episodes inside a show are found 
   episode list. Turn it off in Settings.
 - **Captions:** a big **CC** button shows at the top right whenever the player controls are up
   (press Up from the controls to reach it). It shows "Captions on", "Captions off" or "No
-  captions in this video". A remote's own captions key also works.
+  captions in this video". A remote's own captions key also works. The player looks for
+  broadcast captions in every video, so a video without any may say "Captions on" and show
+  nothing.
 
 How Shared mode writes back: when a title is stopped, the app sends
 `PUT /dvr/files/{id}/playback_time/{seconds}`; when it's finished, `PUT /dvr/files/{id}/watch`.
@@ -177,12 +181,17 @@ Hiding happens on this TV only. Nothing changes on the server, and other TVs and
 apps still show everything.
 
 - **Press and hold Select** on any card on home, See all or Search for a small menu with
-  **Hide**. On a show it hides the show and all its episodes; on a video group, the group and
-  all its videos; on a collection, just the collection's card.
-- **Hide this title** is also under the Play button on a movie, episode or video. A show, video
-  group or collection has the same Hide button at the top of its page (press Up).
+  **Hide**. On a show it hides the show and all its episodes; on a season folder, that season
+  and its episodes (the show's other seasons stay); on a video group, the group and all its
+  videos; on a collection, just the collection's card.
+- **Hide this title** is also under the Play button on a movie, episode or video. A show, season,
+  video group or collection has the same Hide button at the top of its page (press Up).
 - Every Hide asks first, and names the title (for a video, the video's own name).
 - **Hide watched titles** in Settings hides what's watched, as the Resume progress setting sees it.
+- **Always show, even when watched** (in the press-and-hold menu, on a title's page, and at the
+  top of a show's, season's or video group's page) keeps a title on screen after it's watched,
+  for something he likes to rewatch, like a concert. On a show, season or video group it covers
+  everything inside. The same spot reads **Stop always showing** to turn it off.
 - **Settings > Hidden titles** lists titles hidden by hand, then titles hidden because they're
   watched (up to the 200 most recent). Each has its own **Unhide** button. There's no "unhide
   all". A watched title that's unhidden stays on screen even with Hide watched titles on, until
@@ -190,13 +199,14 @@ apps still show everything.
 
 ## Not tested yet
 
-- Writing progress back in Shared mode. Neither call has been tried by this app; if the server
-  doesn't take one, the TV's own mark still works.
+- Writing progress back in Shared mode. The playback_time call answered 200 when tried by
+  hand; the app's own sends haven't been watched yet. If the server doesn't take one, the
+  TV's own mark still works.
 - Press and hold Select on a card (long press). Some remotes may not send a long press.
-
-- None of this has run on a TV. The data code was compiled and checked against a fake
-  server; the screens were written against the Leanback and Media3 libraries but first
-  compile on your machine.
+- Hiding a whole season, and Always show on shows, seasons, video groups and titles.
+- Turning Tailscale off after leaving the app, now as a WorkManager job.
+- Each new build's data code is compiled and checked against a fake server first; the
+  screens first compile on your machine.
 - Video groups, single video group rows, collections and the `GroupID=` rule.
 - Playing a video from a video group (uses the same `/dvr/files/{id}` path as movies).
 - The `import` rule (treated as "the file is under an Imports folder").
@@ -210,8 +220,11 @@ apps still show everything.
 - Label rules on video group rows use the labels in `/dvr/groups`, since `/api/v1/video_groups`
   doesn't include them.
 - An `https://` server address (no port is added for https).
-- Captions with the server's HLS stream. Recordings with broadcast captions (CEA-608) may not
-  appear as a caption track in the player, in which case the button says "No captions".
+- Captions in recordings. Broadcast captions (CEA-608) ride inside the video, and the player
+  only looks for them where the stream says they're there, so earlier builds said "No captions"
+  on every recording. The player now always looks for caption channel 1 (`Captions.kt`). The
+  catch: a video with no captions shows "Captions off" or "Captions on" with nothing on screen,
+  because the button can't tell ahead of time.
 - Moving Up from the player controls to the Captions button.
 - Next episode needs the server to send `show_id` on each episode (not yet confirmed).
 - The Text size setting on every screen.
@@ -252,9 +265,15 @@ and the server is a Tailscale address:
   server again for about 10 seconds before showing "Can't reach your server".
 - About 20 seconds after every screen of the app is gone (Home, another app, the screensaver), it
   asks Tailscale to disconnect. Moving between the app's own screens, playback included, doesn't
-  count as leaving.
+  count as leaving. The wait is a WorkManager job that Android runs, not a timer inside the app,
+  because Android freezes or closes an app soon after it leaves the screen and a timer inside it
+  would never fire. Android may run the job a little later than 20 seconds.
 - It only turns off a Tailscale that it turned on itself. If a VPN was already on when the app
   opened, it's left alone.
+
+To see what it did, the app writes lines tagged `PersonalSections` to the TV's log
+(`adb logcat -d -s PersonalSections`), such as "left the app; Tailscale will be asked to
+disconnect in about 20 s" and "sent com.tailscale.ipn.DISCONNECT_VPN to Tailscale".
 
 It uses the broadcasts Tailscale's Android app accepts from automation apps like Tasker:
 `com.tailscale.ipn.CONNECT_VPN` and `com.tailscale.ipn.DISCONNECT_VPN`, sent to

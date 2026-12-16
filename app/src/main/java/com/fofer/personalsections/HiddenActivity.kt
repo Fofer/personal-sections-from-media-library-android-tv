@@ -98,7 +98,7 @@ class HiddenActivity : FragmentActivity() {
             val hidden = Hidden.filter(c)
             val hand = Hidden.handList(c).mapTo(HashSet(), Hidden::key)
             Search.distinct(all)
-                .filter { hidden(it) && Hidden.key(it) !in hand && Hidden.parentKey(it) !in hand }
+                .filter { hidden(it) && Hidden.key(it) !in hand && !Hidden.inHidden(it, hand) }
                 .sortedByDescending { Progress.lastWatched(c, it) }
         }
     }
@@ -134,11 +134,7 @@ class HiddenActivity : FragmentActivity() {
     }
 
     private fun labelFor(item: LibraryItem): String {
-        val name = when (item.kind) {
-            Kind.EPISODE -> Format.episodeLabel(item)
-            Kind.VIDEO -> item.episodeTitle.ifBlank { item.title }
-            else -> item.title
-        }
+        val name = Format.displayName(item)
         val kind = when (item.kind) {
             Kind.MOVIE -> "Movie"
             Kind.SHOW -> "Show"

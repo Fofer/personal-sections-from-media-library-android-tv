@@ -9,6 +9,9 @@ object Seasons {
     const val SPECIALS = 0
     const val OTHER = -1
 
+    /** A season folder's id: the show's id and the folder number. */
+    fun id(showId: String, k: Int) = "$showId#season$k"
+
     /** Which folder an episode goes in. */
     fun key(ep: LibraryItem): Int = when {
         ep.season > 0 -> ep.season
@@ -40,7 +43,7 @@ object Seasons {
             val list = byKey.getValue(k)
             val first = list.first()
             LibraryItem(
-                id = "${show.id}#season$k",
+                id = id(show.id, k),
                 kind = Kind.SEASON,
                 title = title(k),
                 episodeTitle = show.title,

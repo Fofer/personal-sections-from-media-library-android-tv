@@ -13,25 +13,28 @@ class App : Application() {
         @Volatile
         var foregroundGen = 0
             private set
-    }
 
-    private var started = 0
+        /** How many of the app's screens are showing. 0 means the app is out of view (or not running). */
+        @Volatile
+        var visibleScreens = 0
+            private set
+    }
 
     override fun onCreate() {
         super.onCreate()
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             override fun onActivityStarted(activity: Activity) {
-                if (started == 0) {
+                if (visibleScreens == 0) {
                     foregroundGen++
                     Reach.appForeground(activity)
                 }
-                started++
+                visibleScreens++
             }
             override fun onActivityStopped(activity: Activity) {
-                started = (started - 1).coerceAtLeast(0)
+                visibleScreens = (visibleScreens - 1).coerceAtLeast(0)
                 // No screen of the app is showing any more (moving between screens never gets
                 // here, because the next screen starts before the last one stops).
-                if (started == 0 && !activity.isChangingConfigurations) Reach.appBackground(activity)
+                if (visibleScreens == 0 && !activity.isChangingConfigurations) Reach.appBackground(activity)
             }
             override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
             override fun onActivityResumed(activity: Activity) {}

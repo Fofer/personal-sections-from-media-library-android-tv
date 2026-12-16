@@ -40,16 +40,22 @@ object Format {
     fun displayName(item: LibraryItem): String = when (item.kind) {
         Kind.EPISODE -> episodeLabel(item)
         Kind.VIDEO -> item.episodeTitle.ifBlank { item.title }
+        // A season folder carries its show's name in episodeTitle.
+        Kind.SEASON -> if (item.episodeTitle.isBlank()) item.title else "${item.episodeTitle} · ${item.title}"
         else -> item.title
     }
 
     /** The words on the Hide button or menu line for this kind of title. */
     fun hideLabel(item: LibraryItem): String = when (item.kind) {
         Kind.SHOW -> "Hide this show and its episodes"
+        Kind.SEASON -> "Hide this season and its episodes"
         Kind.GROUP -> "Hide this video group and its videos"
         Kind.COLLECTION -> "Hide this collection"
         else -> "Hide this title"
     }
+
+    /** The words for turning Always show on or off. */
+    fun keepLabel(kept: Boolean): String = if (kept) "Stop always showing" else "Always show, even when watched"
 
     /** Main line on a card. */
     fun cardTitle(item: LibraryItem): String = when (item.kind) {

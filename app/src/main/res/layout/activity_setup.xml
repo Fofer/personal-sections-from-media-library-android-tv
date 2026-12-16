@@ -227,6 +227,15 @@
                 android:text="Hidden titles" />
         </LinearLayout>
 
+        <TextView
+            android:id="@+id/hide_watched_hint"
+            style="@style/CompactLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:paddingStart="150dp"
+            android:text="Titles marked Always show stay on screen even when watched. Press and hold a title to mark it. On a show or video group, it covers everything inside." />
+
         <!-- Shown only when the Tailscale app is installed. -->
         <LinearLayout
             android:id="@+id/tailscale_row"

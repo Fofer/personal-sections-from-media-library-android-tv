@@ -114,7 +114,7 @@ class ContainerFragment : VerticalGridSupportFragment() {
         // Titles hidden by hand stay out, and so do episodes or videos of a hidden show or
         // group (in a collection). Watched episodes stay in, so a show can be rewatched.
         val hand = Hidden.handList(c).mapTo(HashSet(), Hidden::key)
-        val list = Repo.children(c, container, mode).filter { Hidden.key(it) !in hand && Hidden.parentKey(it) !in hand }
+        val list = Repo.children(c, container, mode).filter { Hidden.key(it) !in hand && !Hidden.inHidden(it, hand) }
         val newest = Prefs.newestFirst(c, showId)
         return when (container.kind) {
             Kind.SHOW -> Seasons.folders(container, list)?.let { EpisodeOrder.folders(it, newest) }
@@ -131,11 +131,17 @@ class ContainerFragment : VerticalGridSupportFragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         val bar = titleView as? OrderTitleView ?: return
-        // A show, video group or collection can be hidden from here (not a single season).
-        if (container.kind != Kind.SEASON) {
-            bar.hideButton.text = Format.hideLabel(container)
-            bar.hideButton.visibility = View.VISIBLE
-            bar.hideButton.setOnClickListener { askToHide(requireContext(), container) { activity?.finish() } }
+        // A show, season, video group or collection can be hidden from here.
+        bar.hideButton.text = Format.hideLabel(container)
+        bar.hideButton.visibility = View.VISIBLE
+        bar.hideButton.setOnClickListener { askToHide(requireContext(), container) { activity?.finish() } }
+        if (container.kind != Kind.COLLECTION) {
+            bar.keepButton.text = Format.keepLabel(Hidden.isKept(requireContext(), container))
+            bar.keepButton.visibility = View.VISIBLE
+            bar.keepButton.setOnClickListener {
+                toggleKeep(requireContext(), container)
+                bar.keepButton.text = Format.keepLabel(Hidden.isKept(requireContext(), container))
+            }
         }
         if (showId.isBlank()) {
             bar.button.visibility = View.GONE
@@ -240,6 +246,7 @@ class ContainerFragment : VerticalGridSupportFragment() {
 class OrderTitleView(c: Context) : LinearLayout(c), TitleViewAdapter.Provider {
     val button = Button(c, null, 0, R.style.CompactButton)
     val hideButton = Button(c, null, 0, R.style.CompactButton)
+    val keepButton = Button(c, null, 0, R.style.CompactButton)
     private val titleText = TextView(c)
 
     private val titleAdapter = object : TitleViewAdapter() {
@@ -261,6 +268,9 @@ class OrderTitleView(c: Context) : LinearLayout(c), TitleViewAdapter.Provider {
         hideButton.visibility = View.GONE
         hideButton.layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { marginStart = Format.dp(c, 12) }
         addView(hideButton)
+        keepButton.visibility = View.GONE
+        keepButton.layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { marginStart = Format.dp(c, 12) }
+        addView(keepButton)
         titleText.setTextColor(0xFFFFFFFF.toInt())
         titleText.textSize = 22f
         titleText.maxLines = 1

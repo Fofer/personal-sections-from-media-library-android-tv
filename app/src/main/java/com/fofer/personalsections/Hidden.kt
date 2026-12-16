@@ -12,8 +12,9 @@ import java.io.ObjectOutputStream
  * - by hand, with "Hide this title" (kept in hidden.bin, newest first), or
  * - by the "Hide watched titles" setting, for movies, episodes and videos that are watched
  *   (as the Resume progress mode sees it).
- * Unhiding a title takes it off the hand list and marks it "keep showing", so it stays on
- * screen even when it's watched and the setting is on. Hiding it again clears that mark.
+ * "Always show" marks a title to stay on screen even when it's watched and the setting is
+ * on. On a show, season or video group the mark covers everything inside it. Unhiding a
+ * title sets the same mark. Hiding it again clears the mark.
  */
 object Hidden {
     private const val FILE = "hidden.bin"
@@ -28,14 +29,19 @@ object Hidden {
     fun key(item: LibraryItem) = item.kind.name + ":" + (if (item.kind == Kind.GROUP) ChannelsApi.groupKey(item.id) else item.id)
 
     /**
-     * The show or video group a title sits in, as a key: hiding a show hides its episodes,
-     * hiding a group hides its videos. Null when there's none.
+     * What a title sits in, as keys: hiding a show hides its episodes (and its season
+     * folders), hiding a season hides that season's episodes, hiding a group hides its videos.
      */
-    fun parentKey(item: LibraryItem): String? = when {
-        item.kind == Kind.EPISODE && item.showId.isNotBlank() -> "SHOW:" + item.showId
-        item.kind == Kind.VIDEO && item.parentId.isNotBlank() -> "GROUP:" + item.parentId
-        else -> null
+    fun parentKeys(item: LibraryItem): List<String> = when {
+        item.kind == Kind.EPISODE && item.showId.isNotBlank() ->
+            listOf("SHOW:" + item.showId, "SEASON:" + Seasons.id(item.showId, Seasons.key(item)))
+        item.kind == Kind.SEASON && item.parentId.isNotBlank() -> listOf("SHOW:" + item.parentId)
+        item.kind == Kind.VIDEO && item.parentId.isNotBlank() -> listOf("GROUP:" + item.parentId)
+        else -> emptyList()
     }
+
+    /** True when the show, season or group a title sits in is in [handKeys]. */
+    fun inHidden(item: LibraryItem, handKeys: Set<String>): Boolean = parentKeys(item).any { it in handKeys }
 
     fun changed() {
         version++
@@ -43,9 +49,9 @@ object Hidden {
     }
 
     /** The rule on its own, without Android, for tests. */
-    fun rule(key: String, parentKey: String?, handKeys: Set<String>, keepKeys: Set<String>, hideWatched: Boolean, playable: Boolean, watched: Boolean): Boolean =
-        key in handKeys || (parentKey != null && parentKey in handKeys) ||
-            (hideWatched && playable && watched && key !in keepKeys)
+    fun rule(key: String, parentKeys: List<String>, handKeys: Set<String>, keepKeys: Set<String>, hideWatched: Boolean, playable: Boolean, watched: Boolean): Boolean =
+        key in handKeys || parentKeys.any { it in handKeys } ||
+            (hideWatched && playable && watched && key !in keepKeys && parentKeys.none { it in keepKeys })
 
     /** A filter for many titles at once (reads the lists once). */
     fun filter(c: Context): (LibraryItem) -> Boolean {
@@ -53,7 +59,7 @@ object Hidden {
         val keepKeys = keepSet(c)
         val hideWatched = Prefs.hideWatched(c)
         return { item ->
-            rule(key(item), parentKey(item), handKeys, keepKeys, hideWatched, item.kind.playable, hideWatched && item.kind.playable && Progress.watched(c, item))
+            rule(key(item), parentKeys(item), handKeys, keepKeys, hideWatched, item.kind.playable, hideWatched && item.kind.playable && Progress.watched(c, item))
         }
     }
 
@@ -89,6 +95,17 @@ object Hidden {
         val k = key(item)
         saveHand(c, listOf(item) + handList(c).filter { key(it) != k })
         saveKeep(c, keepSet(c) - k)
+        changed()
+    }
+
+    /** True when the title is marked Always show. */
+    fun isKept(c: Context, item: LibraryItem): Boolean = key(item) in keepSet(c)
+
+    /** Always show on or off: a kept title isn't hidden by "Hide watched titles". */
+    @Synchronized
+    fun setKept(c: Context, item: LibraryItem, on: Boolean) {
+        val k = key(item)
+        saveKeep(c, if (on) keepSet(c) + k else keepSet(c) - k)
         changed()
     }
 

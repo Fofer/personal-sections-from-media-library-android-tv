@@ -32,6 +32,7 @@ class DetailActivity : FragmentActivity() {
     private lateinit var play: Button
     private lateinit var startOver: Button
     private lateinit var progress: TextView
+    private lateinit var keep: Button
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -107,10 +108,16 @@ class DetailActivity : FragmentActivity() {
         progress = findViewById(R.id.progress)
         startOver.setOnClickListener { PlayerActivity.start(this, item, 0.0) }
         findViewById<Button>(R.id.hide).setOnClickListener { askToHide(this, item) { finish() } }
+        keep = findViewById(R.id.keep)
+        keep.setOnClickListener {
+            toggleKeep(this, item)
+            keep.text = Format.keepLabel(Hidden.isKept(this, item))
+        }
     }
 
     override fun onResume() {
         super.onResume()
+        keep.text = Format.keepLabel(Hidden.isKept(this, item))
         val pos = Progress.position(this, item)
         val resume = Progress.canResume(this, item)
         play.text = if (resume) "Resume from ${Format.clock(pos)}" else "Play"
@@ -167,6 +174,7 @@ fun askToHide(c: Context, item: LibraryItem, after: () -> Unit) {
     val name = Format.displayName(item)
     val (title, what) = when (item.kind) {
         Kind.SHOW -> "Hide this show?" to "\"$name\" and all its episodes won't show on this TV any more."
+        Kind.SEASON -> "Hide this season?" to "\"$name\" and all its episodes won't show on this TV any more. The show's other seasons stay."
         Kind.GROUP -> "Hide this video group?" to "\"$name\" and all its videos won't show on this TV any more."
         Kind.COLLECTION -> "Hide this collection?" to "\"$name\" won't show on this TV any more. What's in it still shows elsewhere."
         else -> "Hide this title?" to "\"$name\" won't show on this TV any more."
@@ -181,4 +189,17 @@ fun askToHide(c: Context, item: LibraryItem, after: () -> Unit) {
         }
         .setNegativeButton("Cancel", null)
         .show()
+}
+
+/** Always show on or off, with a short note on what it means. */
+fun toggleKeep(c: Context, item: LibraryItem) {
+    val on = !Hidden.isKept(c, item)
+    Hidden.setKept(c, item, on)
+    val what = when (item.kind) {
+        Kind.SHOW, Kind.SEASON -> "it and its episodes"
+        Kind.GROUP -> "it and its videos"
+        else -> "it"
+    }
+    val msg = if (on) "Always show is on: $what stay on screen even when watched." else "Always show is off for this title."
+    android.widget.Toast.makeText(c, msg, android.widget.Toast.LENGTH_LONG).show()
 }

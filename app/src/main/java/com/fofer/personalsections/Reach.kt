@@ -5,15 +5,19 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
-import android.os.Handler
-import android.os.Looper
 import android.util.Log
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.Worker
+import androidx.work.WorkerParameters
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.net.URI
+import java.util.concurrent.TimeUnit
 
 /**
  * Can the TV reach the server right now, and Tailscale help.
@@ -33,6 +37,8 @@ object Reach {
     private const val TAG = "PersonalSections"
     /** How long after leaving the app before Tailscale is turned off, so a quick trip out doesn't flap it. */
     private const val OFF_DELAY_MS = 20_000L
+    /** The one scheduled "turn Tailscale off" job; a new one replaces an older one. */
+    private const val OFF_WORK = "tailscale-off"
 
     /** "http://100.1.2.3:8089/x" -> ("100.1.2.3", 8089). Null if the address can't be read. */
     fun hostPort(server: String): Pair<String, Int>? = try {
@@ -113,7 +119,11 @@ object Reach {
      * opened is never turned off by it. Returns true if the request was sent.
      */
     fun startIfNeeded(c: Context, server: String = Prefs.server(c)): Boolean {
-        if (!autoApplies(c, server) || vpnActive(c)) return false
+        if (!autoApplies(c, server)) return false
+        if (vpnActive(c)) {
+            Log.i(TAG, "a VPN is already on" + if (Prefs.tailscaleByApp(c)) " (turned on earlier by this app)" else ", so this app will leave it alone")
+            return false
+        }
         send(c, TS_CONNECT)
         Prefs.setTailscaleByApp(c, true)
         return true
@@ -128,15 +138,18 @@ object Reach {
         return false
     }
 
-    private val handler by lazy { Handler(Looper.getMainLooper()) }
-    private var pendingOff: Runnable? = null
-
-    /** The app came to the front: cancel a pending turn-off, and turn Tailscale on if the setting asks. */
+    /**
+     * The app came to the front: cancel a pending turn-off, and turn Tailscale on if the setting asks.
+     */
     fun appForeground(c: Context) {
-        pendingOff?.let { handler.removeCallbacks(it) }
-        pendingOff = null
+        val app = c.applicationContext
         try {
-            startIfNeeded(c.applicationContext)
+            WorkManager.getInstance(app).cancelUniqueWork(OFF_WORK)
+        } catch (e: Exception) {
+            Log.w(TAG, "couldn't cancel the Tailscale turn-off", e)
+        }
+        try {
+            startIfNeeded(app)
         } catch (e: Exception) {
             Log.w(TAG, "couldn't ask Tailscale to connect", e)
         }
@@ -145,19 +158,51 @@ object Reach {
     /**
      * Every screen of the app is gone from view (not a hand-off between screens, such as opening
      * the player). If this app turned Tailscale on, turn it off again after a short wait.
+     *
+     * The wait runs as a WorkManager job, not a timer inside the app. Android freezes or ends an
+     * app soon after it leaves the screen, and a timer inside a frozen or ended app never fires,
+     * which is how the turn-off was being missed. A WorkManager job is run by the system, so it
+     * still happens after the app has been frozen or closed.
      */
     fun appBackground(c: Context) {
         val app = c.applicationContext
-        if (!Prefs.tailscaleByApp(app)) return
-        pendingOff?.let { handler.removeCallbacks(it) }
-        val r = Runnable {
-            pendingOff = null
-            if (Prefs.tailscaleByApp(app)) {
-                try { send(app, TS_DISCONNECT) } catch (e: Exception) { Log.w(TAG, "couldn't ask Tailscale to disconnect", e) }
-                Prefs.setTailscaleByApp(app, false)
+        if (!Prefs.tailscaleByApp(app)) {
+            Log.i(TAG, "left the app; Tailscale wasn't turned on by this app, so it stays as it is")
+            return
+        }
+        try {
+            val job = OneTimeWorkRequestBuilder<TailscaleOffWorker>()
+                .setInitialDelay(OFF_DELAY_MS, TimeUnit.MILLISECONDS)
+                .build()
+            WorkManager.getInstance(app).enqueueUniqueWork(OFF_WORK, ExistingWorkPolicy.REPLACE, job)
+            Log.i(TAG, "left the app; Tailscale will be asked to disconnect in about ${OFF_DELAY_MS / 1000} s")
+        } catch (e: Exception) {
+            Log.w(TAG, "couldn't schedule the Tailscale turn-off, so asking now", e)
+            turnOffIfLeft(app)
+        }
+    }
+
+    /** Run by the scheduled job: turn Tailscale off if the app is still out of view and turned it on. */
+    fun turnOffIfLeft(c: Context) {
+        when {
+            App.visibleScreens > 0 -> Log.i(TAG, "back in the app, so Tailscale stays on")
+            !Prefs.tailscaleByApp(c) -> Log.i(TAG, "Tailscale wasn't turned on by this app, so it stays as it is")
+            else -> {
+                try {
+                    send(c, TS_DISCONNECT)
+                } catch (e: Exception) {
+                    Log.w(TAG, "couldn't ask Tailscale to disconnect", e)
+                }
+                Prefs.setTailscaleByApp(c, false)
             }
         }
-        pendingOff = r
-        handler.postDelayed(r, OFF_DELAY_MS)
+    }
+}
+
+/** The scheduled turn-off from [Reach.appBackground]. */
+class TailscaleOffWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
+    override fun doWork(): Result {
+        Reach.turnOffIfLeft(applicationContext)
+        return Result.success()
     }
 }
