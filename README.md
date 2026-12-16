@@ -197,6 +197,31 @@ Channels forum, and the second was given by a Channels developer on the forum in
 in the background. If the server doesn't take one, nothing is shown, and the TV keeps its own
 mark. The code is `ServerProgress` in `Prefs.kt`.
 
+## Repeat (loop a video)
+
+For a fireplace or aquarium video left on in the background, or a video playing on its own at a
+party or an event, a title can repeat:
+
+- **Off** plays it once (the normal way).
+- **Replay once**, **Replay twice** or **Replay 3 times** plays it again that many times after
+  the first, so 2, 3 or 4 times in all.
+- **Loop until stopped** plays it over and over until someone presses Back or Home.
+
+Set it in either place:
+
+- **While it plays:** bring up the controls and select the **gear**. The first line is Repeat,
+  with how many replays are left. The gear also has Captions, Speed, and Audio when a video has
+  more than one audio track. A remote with a Menu key opens the same list.
+- **On the title's page:** the last button, **Repeat**, says what it's set to. Select it to
+  change it or turn it off.
+
+The choice is remembered for that title on this TV, so a video set to loop keeps looping the
+next time it's played, until it's set back to Off. While it repeats, the next episode's
+countdown doesn't show, the title isn't marked watched until the last play ends, and the app
+keeps the screen on. It stops if the TV itself goes to sleep or is turned off. Nothing is
+changed on the server. The code is `Repeat` in `Prefs.kt` and the settings menu in
+`PlayerActivity.kt`.
+
 ## Reset watch progress
 
 **Press and hold Select** on a card and choose **Reset watch progress**. The title goes back to

@@ -329,3 +329,66 @@ object CaptionChoice {
     /** What the player starts with for this title. */
     fun startOn(c: Context, item: LibraryItem): Boolean = get(c, item) ?: Prefs.captionsOn(c)
 }
+
+/**
+ * Repeat for one title, on this TV only: off, replay it once, twice or three times, or loop
+ * it until someone stops it. Remembered per title, so a fireplace or aquarium video set to
+ * loop keeps looping the next time it's played, until it's set back to Off.
+ *
+ * The number is how many extra times it plays after the first: "Replay twice" plays it
+ * 3 times in all. FOREVER loops with no end.
+ */
+object Repeat {
+    const val OFF = 0
+    const val FOREVER = -1
+    val CHOICES = listOf(OFF, 1, 2, 3, FOREVER)
+
+    private fun sp(c: Context) = c.getSharedPreferences("repeat", Context.MODE_PRIVATE)
+
+    fun get(c: Context, item: LibraryItem): Int =
+        sp(c).getInt(Hidden.key(item), OFF).let { if (it in CHOICES) it else OFF }
+
+    fun set(c: Context, item: LibraryItem, n: Int) {
+        val e = sp(c).edit()
+        if (n == OFF || n !in CHOICES) e.remove(Hidden.key(item)) else e.putInt(Hidden.key(item), n)
+        e.apply()
+    }
+
+    /** Short name of a choice. */
+    fun label(n: Int): String = when (n) {
+        OFF -> "Off"
+        1 -> "Replay once"
+        2 -> "Replay twice"
+        3 -> "Replay 3 times"
+        else -> "Loop until stopped"
+    }
+
+    /** A choice in the list, with what it means in plays. */
+    fun choiceLine(n: Int): String = when (n) {
+        OFF -> "Off (plays once)"
+        FOREVER -> "Loop until stopped (plays over and over)"
+        else -> "${label(n)} (plays ${n + 1} times in all)"
+    }
+
+    /** The detail page's button. */
+    fun buttonLabel(n: Int): String = "Repeat: " + label(n)
+
+    /** The row in the player's settings, with how many replays are left. */
+    fun playerRow(setting: Int, left: Int): String = when {
+        setting == OFF && left == 0 -> "Repeat: Off"
+        left == FOREVER -> "Repeat: Loop until stopped"
+        left == 0 -> "Repeat: ${label(setting)} (last play now)"
+        left == 1 -> "Repeat: ${label(setting)} (1 more play after this)"
+        else -> "Repeat: ${label(setting)} ($left more plays after this)"
+    }
+
+    /** Replays left after one more replay starts. FOREVER stays FOREVER; 0 means stop at the end. */
+    fun afterReplay(left: Int): Int = when {
+        left == FOREVER -> FOREVER
+        left > 0 -> left - 1
+        else -> 0
+    }
+
+    /** True while the end of the video should start it again. */
+    fun loops(left: Int): Boolean = left != OFF
+}

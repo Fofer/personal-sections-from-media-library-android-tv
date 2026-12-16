@@ -118,6 +118,17 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:text="Always show, even when watched" />
+
+            <!-- Repeat: off, replay once, twice or 3 times, or loop until stopped. The player's gear has it too. -->
+            <Button
+                android:id="@+id/repeat"
+                style="@style/CompactButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:drawableStart="@drawable/ic_repeat"
+                android:drawablePadding="8dp"
+                android:text="Repeat: Off" />
         </LinearLayout>
     </LinearLayout>
 </FrameLayout>

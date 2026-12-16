@@ -33,6 +33,7 @@ class DetailActivity : FragmentActivity() {
     private lateinit var startOver: Button
     private lateinit var progress: TextView
     private lateinit var keep: Button
+    private lateinit var repeat: Button
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -113,6 +114,16 @@ class DetailActivity : FragmentActivity() {
             toggleKeep(this, item)
             showKeep()
         }
+        repeat = findViewById(R.id.repeat)
+        // A stream link doesn't play here, so it has nothing to repeat.
+        repeat.visibility = if (Playback.isStrmLink(item)) View.GONE else View.VISIBLE
+        repeat.compoundDrawableTintList = repeat.textColors
+        repeat.setOnClickListener { askRepeat(this, item) { showRepeat() } }
+    }
+
+    /** The Repeat button, saying what it's set to for this title. */
+    private fun showRepeat() {
+        repeat.text = Repeat.buttonLabel(Repeat.get(this, item))
     }
 
     /**
@@ -140,6 +151,7 @@ class DetailActivity : FragmentActivity() {
     override fun onResume() {
         super.onResume()
         showKeep()
+        showRepeat()
         showPlayedBar()
         val pos = Progress.position(this, item)
         val resume = Progress.canResume(this, item)
@@ -159,6 +171,30 @@ class DetailActivity : FragmentActivity() {
         }
         play.requestFocus()
         fitButtons()
+        fitHeight()
+    }
+
+    /**
+     * With a long description (or the Large text size) the buttons at the bottom could be cut
+     * off. This shortens the description, never below 2 lines, until the last button fits.
+     */
+    private fun fitHeight() {
+        val summary = findViewById<TextView>(R.id.summary)
+        val column = summary.parent as? android.widget.LinearLayout ?: return
+        column.post {
+            val room = (column.parent as? View)?.let { it.height - it.paddingTop - it.paddingBottom } ?: return@post
+            if (room <= 0 || column.width <= 0) return@post
+            column.measure(
+                View.MeasureSpec.makeMeasureSpec(column.width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+            )
+            val over = column.measuredHeight - room
+            if (over <= 0 || summary.lineHeight <= 0) return@post
+            val shown = minOf(summary.lineCount, summary.maxLines)
+            val drop = (over + summary.lineHeight - 1) / summary.lineHeight
+            summary.maxLines = maxOf(2, shown - drop)
+            summary.requestLayout()
+        }
     }
 
     /**
@@ -258,6 +294,24 @@ fun askToReset(c: Context, item: LibraryItem) {
                 val n = if (kids.size == 1) "1 title" else "${kids.size} titles"
                 android.widget.Toast.makeText(c, "Watch progress reset for $n.", android.widget.Toast.LENGTH_LONG).show()
             }
+        }
+        .setNegativeButton("Cancel", null)
+        .show()
+}
+
+/**
+ * Asks how this title should repeat: off, replay once, twice or 3 times, or loop until
+ * stopped. Remembered for this title on this TV. [after] gets the new choice.
+ */
+fun askRepeat(c: Context, item: LibraryItem, after: (Int) -> Unit) {
+    val now = Repeat.get(c, item)
+    val choices = Repeat.CHOICES
+    android.app.AlertDialog.Builder(c)
+        .setTitle("Repeat \"${Format.displayName(item)}\"")
+        .setSingleChoiceItems(choices.map { Repeat.choiceLine(it) }.toTypedArray(), choices.indexOf(now)) { d, i ->
+            Repeat.set(c, item, choices[i])
+            d.dismiss()
+            after(choices[i])
         }
         .setNegativeButton("Cancel", null)
         .show()

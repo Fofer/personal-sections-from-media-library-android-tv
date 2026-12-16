@@ -17,6 +17,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.datasource.DefaultDataSource
@@ -89,6 +90,8 @@ class PlayerActivity : FragmentActivity() {
     private lateinit var upNext: View
     private var nextLookup: Deferred<LibraryItem?>? = null
     private var countdown: Job? = null
+    /** Replays left for this title (Repeat.FOREVER loops until stopped; 0 stops at the end). */
+    private var repeatLeft = Repeat.OFF
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -123,6 +126,10 @@ class PlayerActivity : FragmentActivity() {
 
         upNext = findViewById(R.id.up_next)
         findViewById<Button>(R.id.cancel_next).setOnClickListener { finish() }
+
+        repeatLeft = savedInstanceState?.getInt("repeatLeft", Repeat.get(this, item)) ?: Repeat.get(this, item)
+        // The gear in the controls opens this app's settings: Repeat, Captions, Speed and Audio.
+        playerView.findViewById<View>(androidx.media3.ui.R.id.exo_settings)?.setOnClickListener { showSettings() }
     }
 
     override fun onStart() {
@@ -140,6 +147,7 @@ class PlayerActivity : FragmentActivity() {
         playerView.player = p
         playerView.requestFocus()
         applyCaptions(p)
+        applyRepeat(p)
         linkControlsToCaptions()
 
         sources = Playback.sources(item)
@@ -149,11 +157,24 @@ class PlayerActivity : FragmentActivity() {
                     errorText.visibility = View.GONE
                     lookForNext()
                 }
+                // Repeat is on but the video still ended (a stream the player can't loop by
+                // itself): start it again from the top.
+                if (state == Player.STATE_ENDED && !finished && Repeat.loops(repeatLeft)) {
+                    replayStarted(p)
+                    p.seekTo(0)
+                    p.play()
+                    return
+                }
                 if (state == Player.STATE_ENDED && !finished) {
                     finished = true
                     Progress.save(this@PlayerActivity, item, 0L, watched = true)
                     endOfEpisode()
                 }
+            }
+
+            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                // The player went back to the start by itself because Repeat is on.
+                if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) replayStarted(p)
             }
 
             override fun onTracksChanged(tracks: Tracks) {
@@ -250,6 +271,99 @@ class PlayerActivity : FragmentActivity() {
         super.onSaveInstanceState(outState)
         outState.putLong(EXTRA_START, player?.takeIf { it.currentMediaItem != null }?.currentPosition ?: resumeMs)
         outState.putBoolean("captions", captionsOn)
+        outState.putInt("repeatLeft", repeatLeft)
+    }
+
+    // ---- Repeat and the gear menu ----
+
+    /** The player loops on its own while replays are left; with none left it stops at the end. */
+    private fun applyRepeat(p: ExoPlayer) {
+        p.repeatMode = if (Repeat.loops(repeatLeft)) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
+    }
+
+    /** One more replay has started: count it, and stop looping after the last one. */
+    private fun replayStarted(p: ExoPlayer) {
+        repeatLeft = Repeat.afterReplay(repeatLeft)
+        applyRepeat(p)
+    }
+
+    /**
+     * The gear: Repeat, Captions, Speed, and Audio when the video has more than one audio
+     * track. It takes the place of the player's own gear menu, which had Speed and Audio.
+     */
+    private fun showSettings() {
+        val p = player ?: return
+        val rows = ArrayList<Pair<String, () -> Unit>>()
+        rows += Repeat.playerRow(Repeat.get(this, item), repeatLeft) to { chooseRepeat() }
+        val captionsRow = when {
+            hasCaptions == false -> "Captions: none in this video"
+            captionsOn -> "Captions: On"
+            else -> "Captions: Off"
+        }
+        rows += captionsRow to { chooseCaptions(!captionsOn) }
+        rows += "Speed: ${speedLabel(p.playbackParameters.speed)}" to { chooseSpeed() }
+        val audio = audioGroups(p)
+        if (audio.size > 1) {
+            val now = audio.indexOfFirst { it.isSelected }
+            rows += "Audio: ${if (now >= 0) audioLabel(audio[now], now) else "Automatic"}" to { chooseAudio() }
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Settings")
+            .setItems(rows.map { it.first }.toTypedArray()) { _, i -> rows[i].second() }
+            .show()
+    }
+
+    private fun chooseRepeat() {
+        askRepeat(this, item) { n ->
+            repeatLeft = n
+            player?.let { applyRepeat(it) }
+            val msg = if (n == Repeat.OFF) "Repeat is off for this title." else "Repeat: ${Repeat.label(n)}. This title keeps this setting."
+            Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private val speeds = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f)
+
+    private fun speedLabel(x: Float): String = if (x == 1f) "Normal" else (if (x % 1f == 0f) "${x.toInt()}x" else "${x}x")
+
+    private fun chooseSpeed() {
+        val p = player ?: return
+        val now = speeds.indexOfFirst { it == p.playbackParameters.speed }
+        AlertDialog.Builder(this)
+            .setTitle("Speed")
+            .setSingleChoiceItems(speeds.map { speedLabel(it) }.toTypedArray(), now) { d, i ->
+                player?.setPlaybackSpeed(speeds[i])
+                d.dismiss()
+            }
+            .show()
+    }
+
+    private fun audioGroups(p: ExoPlayer): List<Tracks.Group> =
+        p.currentTracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO && it.isSupported }
+
+    private fun audioLabel(g: Tracks.Group, i: Int): String {
+        val f = g.getTrackFormat(0)
+        val lang = f.language?.takeIf { it.isNotBlank() && it != C.LANGUAGE_UNDETERMINED }
+            ?.let { Locale(it).getDisplayLanguage(Locale.getDefault()) }
+        return f.label?.takeIf { it.isNotBlank() } ?: lang ?: "Track ${i + 1}"
+    }
+
+    private fun chooseAudio() {
+        val p = player ?: return
+        val audio = audioGroups(p)
+        if (audio.isEmpty()) return
+        AlertDialog.Builder(this)
+            .setTitle("Audio")
+            .setSingleChoiceItems(audio.mapIndexed { i, g -> audioLabel(g, i) }.toTypedArray(), audio.indexOfFirst { it.isSelected }) { d, i ->
+                val q = player
+                if (q != null && i < audio.size) {
+                    q.trackSelectionParameters = q.trackSelectionParameters.buildUpon()
+                        .setOverrideForType(TrackSelectionOverride(audio[i].mediaTrackGroup, 0))
+                        .build()
+                }
+                d.dismiss()
+            }
+            .show()
     }
 
     // ---- Captions ----
@@ -351,6 +465,8 @@ class PlayerActivity : FragmentActivity() {
         // So a later screen turn or return to this player keeps the new episode.
         intent.putExtra(EXTRA_ITEM, next)
         finished = false
+        repeatLeft = Repeat.get(this, next)
+        applyRepeat(p)
         nextLookup = null
         hasCaptions = null
         // The next episode follows its show's choice (usually the same as this one's).
@@ -380,6 +496,11 @@ class PlayerActivity : FragmentActivity() {
                 return true
             }
             return super.dispatchKeyEvent(event)
+        }
+        // A remote with a Menu or Settings key opens the same settings as the gear.
+        if (event.keyCode == KeyEvent.KEYCODE_MENU || event.keyCode == KeyEvent.KEYCODE_SETTINGS) {
+            if (event.action == KeyEvent.ACTION_UP) showSettings()
+            return true
         }
         // A remote with a captions key flips captions directly.
         if (event.keyCode == KeyEvent.KEYCODE_CAPTIONS) {
