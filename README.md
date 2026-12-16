@@ -161,6 +161,16 @@ Each row on home shows its first 15 titles. When a row has more, it ends with a 
 
 Limits: search only covers what the rows load. Episodes inside a show are found only if a row lists those episodes. Cast names are matched only if the server sends them in the `cast` field (not yet confirmed on a real server).
 
+## A title's page
+
+- **Under the picture:** when the title was added to your library ("Added Dec 2, 2026 (2 weeks
+  ago)", from the server's `created_at`), and when it was last watched, if it has been.
+- **Under the details:** up to 3 genres and up to 4 cast names, when the server sends them.
+- **Buttons:** Play (or Resume from) and Start over are big. Hide this title and **More
+  options** are smaller. More options opens Always show, Remove from Continue Watching, Keep
+  out of Continue Watching and Repeat in a band along the bottom of the screen, which the page
+  keeps free so nothing else moves.
+
 ## Continue Watching, next episode and captions
 
 - **Continue Watching** is the first row on home, right under Search. It lists titles that are

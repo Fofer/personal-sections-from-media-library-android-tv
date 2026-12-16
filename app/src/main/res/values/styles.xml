@@ -20,6 +20,16 @@
     </style>
 
     <!-- Settings: smaller, so everything fits on about one screen. -->
+    <!-- Smaller buttons for the rarely used ones on a title's page (Hide, More options and the options). -->
+    <style name="SmallButton" parent="CompactButton">
+        <item name="android:textSize">14sp</item>
+        <item name="android:minHeight">34dp</item>
+        <item name="android:paddingStart">14dp</item>
+        <item name="android:paddingEnd">14dp</item>
+        <item name="android:paddingTop">4dp</item>
+        <item name="android:paddingBottom">4dp</item>
+    </style>
+
     <style name="CompactButton" parent="@android:style/Widget.Button">
         <item name="android:background">@drawable/big_button_bg</item>
         <item name="android:textColor">@color/big_button_text</item>

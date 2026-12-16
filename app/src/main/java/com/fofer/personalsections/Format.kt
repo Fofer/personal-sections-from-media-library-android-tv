@@ -154,6 +154,28 @@ object Format {
         return d.format(DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.getDefault()))
     }
 
+    /** "Dec 2, 2026 (2 weeks ago)" for an epoch time in seconds or milliseconds, or "" for none. */
+    fun dateAgo(raw: Long, now: Long = System.currentTimeMillis()): String {
+        if (raw <= 0L) return ""
+        val ms = if (raw > 100_000_000_000L) raw else raw * 1000
+        val zone = java.time.ZoneId.systemDefault()
+        val day = Instant.ofEpochMilli(ms).atZone(zone).toLocalDate()
+        if (day.year !in 1990..2100) return ""
+        val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+        val days = java.time.temporal.ChronoUnit.DAYS.between(day, today)
+        val ago = when {
+            days < 0 -> ""
+            days == 0L -> "today"
+            days == 1L -> "yesterday"
+            days < 14 -> "$days days ago"
+            days < 60 -> "${days / 7} weeks ago"
+            days < 365 -> (days / 30).let { if (it == 1L) "1 month ago" else "$it months ago" }
+            else -> (days / 365).let { if (it == 1L) "1 year ago" else "$it years ago" }
+        }
+        val date = day.format(DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.getDefault()))
+        return if (ago.isEmpty()) date else "$date ($ago)"
+    }
+
     /** Reads "2009-09-24", "2009-09-24T20:00:00Z", or epoch seconds or milliseconds. */
     fun parseDate(raw: String): LocalDate? {
         val s = raw.trim()
