@@ -18,6 +18,8 @@ mode never writes anything. Hiding titles never changes the server.
 Channels already shows Personal Sections in its Apple TV and iOS apps. This app brings them to
 Android TV and Google TV, where the Channels app doesn't show them yet.
 
+It may also suit a Meta Quest headset, which runs sideloaded Android apps, if you want a simple way to watch your own media without the full Channels app. It hasn't been tested on a Quest yet: sideloading there needs developer mode, the app is built for a TV remote rather than Quest controllers, and sideloaded apps appear under Unknown Sources in the Quest library.
+
 ## Setting it up on another TV
 
 You need: a Google TV or Android TV (Android 8 or newer), a Mac or PC with `adb`
