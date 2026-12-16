@@ -98,7 +98,7 @@ class HiddenActivity : FragmentActivity() {
             val hidden = Hidden.filter(c)
             val hand = Hidden.handList(c).mapTo(HashSet(), Hidden::key)
             Search.distinct(all)
-                .filter { hidden(it) && Hidden.key(it) !in hand }
+                .filter { hidden(it) && Hidden.key(it) !in hand && Hidden.parentKey(it) !in hand }
                 .sortedByDescending { Progress.lastWatched(c, it) }
         }
     }

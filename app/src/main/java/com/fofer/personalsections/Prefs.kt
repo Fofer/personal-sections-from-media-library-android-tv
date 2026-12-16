@@ -142,9 +142,9 @@ object Prefs {
  * same server never shows here. Kept in their own store, apart from the shared mode's.
  *
  * "Shared with Channels" (Prefs.RESUME_SHARED): the server's values count, and so does what
- * was watched on this TV. When both have a value, the newer one wins. This app does not
- * write progress back to the server (no confirmed call for it yet), so other Channels apps
- * don't see what was watched here.
+ * was watched on this TV. When both have a value, the newer one wins. What's watched here is
+ * also sent back to the server (ServerProgress), so other Channels apps pick up from the
+ * same spot. "This TV only" never sends anything.
  */
 object Progress {
     fun shared(c: Context) = Prefs.resumeMode(c) == Prefs.RESUME_SHARED
@@ -192,6 +192,7 @@ object Progress {
             .putLong("t_${item.id}", System.currentTimeMillis())
             .apply()
         ContinueWatching.record(c, item, watched)
+        ServerProgress.send(c, item, positionSec, watched)
         // With "Hide watched titles" on, a title just finished leaves home on the way back.
         if (watched && Prefs.hideWatched(c)) Hidden.changed()
     }
@@ -200,5 +201,52 @@ object Progress {
         val pos = position(c, item)
         return !watched(c, item) && pos >= 60 &&
             (item.durationSec <= 0 || pos < item.durationSec - 60)
+    }
+}
+
+/**
+ * The only writes this app makes to the server. In "Shared with Channels" mode, when a title
+ * is stopped or finished on this TV, the server is told where it stopped
+ * (PUT /dvr/files/{id}/playback_time/{seconds}) or that it was finished
+ * (PUT /dvr/files/{id}/watch), so other Channels apps pick up from the same spot.
+ * [Unverified] Neither call is in a published API document; both come from the Channels
+ * community forum. It runs in the background, and if the server doesn't take it, nothing is
+ * shown and this TV's own mark stays as it is. "This TV only" never sends anything.
+ */
+object ServerProgress {
+    fun path(id: String, positionSec: Long, watched: Boolean): String {
+        val f = "/dvr/files/" + ChannelsApi.enc(id)
+        return if (watched) "$f/watch" else "$f/playback_time/${positionSec.coerceAtLeast(0L)}"
+    }
+
+    fun send(c: Context, item: LibraryItem, positionSec: Long, watched: Boolean) {
+        if (!Progress.shared(c) || !item.kind.playable || item.id.isBlank()) return
+        val server = Prefs.server(c)
+        if (server.isBlank()) return
+        val url = server + path(item.id, positionSec, watched)
+        Thread {
+            try {
+                val code = put(url)
+                if (code !in 200..299) android.util.Log.w("PersonalSections", "server didn't take progress: $code")
+            } catch (e: Exception) {
+                android.util.Log.w("PersonalSections", "couldn't send progress", e)
+            }
+        }.start()
+    }
+
+    private fun put(url: String): Int {
+        @Suppress("DEPRECATION")
+        val conn = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+        conn.requestMethod = "PUT"
+        conn.connectTimeout = 10_000
+        conn.readTimeout = 15_000
+        conn.doOutput = true
+        conn.setFixedLengthStreamingMode(0)
+        try {
+            conn.outputStream.close()
+            return conn.responseCode
+        } finally {
+            conn.disconnect()
+        }
     }
 }

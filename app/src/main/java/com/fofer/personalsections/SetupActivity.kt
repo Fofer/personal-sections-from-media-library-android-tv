@@ -112,7 +112,7 @@ class SetupActivity : FragmentActivity() {
             resumeHint.text = if (device) {
                 "Resume points, Watched marks and Continue Watching come only from what's watched on this TV. Viewing on other Channels apps doesn't show here."
             } else {
-                "Resume points and Watched marks from your Channels server show here, newest wins. What's watched on this TV isn't sent back to the server yet."
+                "Resume points and Watched marks from your Channels server show here, newest wins. What's watched on this TV is sent back too, so other Channels apps pick up from the same spot."
             }
         }
         resumeButtons.forEachIndexed { i, b ->

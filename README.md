@@ -10,9 +10,10 @@ A small, read-only Android TV app that works with your own Channels DVR Server. 
 Personal Sections, row by row, with big posters that are easy to use with a remote,
 and plays titles from your server.
 
-It only reads from the server (GET requests). It never changes anything there. Watch
-progress from this TV is kept on the TV itself, in both Resume progress modes: "Shared with
-Channels" reads the server's progress but doesn't write back yet.
+It reads from the server with GET requests. The one thing it ever writes is watch progress,
+and only in the "Shared with Channels" Resume progress mode: where a title was stopped and
+whether it was finished, so the Channels apps pick up from the same spot. "This TV only"
+mode never writes anything. Hiding titles never changes the server.
 
 ## Setting it up on a friend's TV
 
@@ -67,8 +68,8 @@ Open **Settings** from the **Options** row at the bottom of the home screen.
 - **Resume progress:** where "Resume from", Continue Watching, Unwatched and In progress get
   their answers.
   - **Shared with Channels** (default): reads the server's playback position and watched
-    state, so it matches the Channels apps. What's watched on this TV is kept on the TV too,
-    but it isn't sent back to the server yet (see below).
+    state, so it matches the Channels apps. What's watched on this TV is kept on the TV and
+    sent back to the server too (see below).
   - **This TV only:** the server's saved positions and watched marks are ignored. This TV keeps
     its own, so another viewer's progress never shows up here. Nothing is written to the server.
 - **Captions always on:** every video starts with captions on.
@@ -153,6 +154,9 @@ Limits: search only covers what the rows load. Episodes inside a show are found 
 - **Continue Watching** is the first row on home, right under Search. It lists titles that are
   part watched, most recent first (up to 15). In This TV only mode it's what was played on this
   TV. In Shared mode it also picks up titles on home that the server says are part watched.
+- **Remove from Continue Watching:** press and hold Select on a card in that row. It takes the
+  title off the row on this TV only. Its resume spot stays (Resume from still shows on its
+  page), and nothing changes on the server. Playing it again later puts it back on the row.
 - **Next episode:** when an episode ends, an "Up next" box shows the next one in story order
   with a 10 second countdown. **Play now** starts it, **Cancel** or Back goes back to the
   episode list. Turn it off in Settings.
@@ -160,19 +164,24 @@ Limits: search only covers what the rows load. Episodes inside a show are found 
   (press Up from the controls to reach it). It shows "Captions on", "Captions off" or "No
   captions in this video". A remote's own captions key also works.
 
-Why Shared mode doesn't write back: the only write call for playback position seen so far is
-`PUT /dvr/files/{id}/playback_time/{seconds}`, reported for a third-party client on the Channels
-forum, and no call for the watched mark was found. Neither has been tried. If a confirmed call
-turns up, it can go in `Progress.save`.
+How Shared mode writes back: when a title is stopped, the app sends
+`PUT /dvr/files/{id}/playback_time/{seconds}`; when it's finished, `PUT /dvr/files/{id}/watch`.
+Neither is in a published API document. The first was reported for a third-party client on the
+Channels forum, and the second was given by a Channels developer on the forum in 2020. They run
+in the background. If the server doesn't take one, nothing is shown, and the TV keeps its own
+mark. The code is `ServerProgress` in `Prefs.kt`.
 
 ## Hiding titles
 
 Hiding happens on this TV only. Nothing changes on the server, and other TVs and the Channels
 apps still show everything.
 
-- **Hide this title** is under the Play button on a movie, episode or video. A show, video group
-  or collection has **Hide this show** (or group, or collection) at the top of its page (press Up).
-  Both ask first.
+- **Press and hold Select** on any card on home, See all or Search for a small menu with
+  **Hide**. On a show it hides the show and all its episodes; on a video group, the group and
+  all its videos; on a collection, just the collection's card.
+- **Hide this title** is also under the Play button on a movie, episode or video. A show, video
+  group or collection has the same Hide button at the top of its page (press Up).
+- Every Hide asks first, and names the title (for a video, the video's own name).
 - **Hide watched titles** in Settings hides what's watched, as the Resume progress setting sees it.
 - **Settings > Hidden titles** lists titles hidden by hand, then titles hidden because they're
   watched (up to the 200 most recent). Each has its own **Unhide** button. There's no "unhide
@@ -180,6 +189,10 @@ apps still show everything.
   it's hidden again.
 
 ## Not tested yet
+
+- Writing progress back in Shared mode. Neither call has been tried by this app; if the server
+  doesn't take one, the TV's own mark still works.
+- Press and hold Select on a card (long press). Some remotes may not send a long press.
 
 - None of this has run on a TV. The data code was compiled and checked against a fake
   server; the screens were written against the Leanback and Media3 libraries but first

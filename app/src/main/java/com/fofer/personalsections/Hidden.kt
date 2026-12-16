@@ -25,20 +25,27 @@ object Hidden {
     @Volatile var version = 0
         private set
 
-    fun key(item: LibraryItem) = item.kind.name + ":" + item.id
+    fun key(item: LibraryItem) = item.kind.name + ":" + (if (item.kind == Kind.GROUP) ChannelsApi.groupKey(item.id) else item.id)
 
-    fun changed() { version++ }
+    /**
+     * The show or video group a title sits in, as a key: hiding a show hides its episodes,
+     * hiding a group hides its videos. Null when there's none.
+     */
+    fun parentKey(item: LibraryItem): String? = when {
+        item.kind == Kind.EPISODE && item.showId.isNotBlank() -> "SHOW:" + item.showId
+        item.kind == Kind.VIDEO && item.parentId.isNotBlank() -> "GROUP:" + item.parentId
+        else -> null
+    }
+
+    fun changed() {
+        version++
+        Changes.fire()
+    }
 
     /** The rule on its own, without Android, for tests. */
-    fun rule(key: String, handKeys: Set<String>, keepKeys: Set<String>, hideWatched: Boolean, playable: Boolean, watched: Boolean): Boolean =
-        key in handKeys || (hideWatched && playable && watched && key !in keepKeys)
-
-    fun isHidden(c: Context, item: LibraryItem): Boolean {
-        val k = key(item)
-        val handKeys = handList(c).mapTo(HashSet()) { key(it) }
-        val hideWatched = Prefs.hideWatched(c)
-        return rule(k, handKeys, keepSet(c), hideWatched, item.kind.playable, hideWatched && Progress.watched(c, item))
-    }
+    fun rule(key: String, parentKey: String?, handKeys: Set<String>, keepKeys: Set<String>, hideWatched: Boolean, playable: Boolean, watched: Boolean): Boolean =
+        key in handKeys || (parentKey != null && parentKey in handKeys) ||
+            (hideWatched && playable && watched && key !in keepKeys)
 
     /** A filter for many titles at once (reads the lists once). */
     fun filter(c: Context): (LibraryItem) -> Boolean {
@@ -46,7 +53,7 @@ object Hidden {
         val keepKeys = keepSet(c)
         val hideWatched = Prefs.hideWatched(c)
         return { item ->
-            rule(key(item), handKeys, keepKeys, hideWatched, item.kind.playable, hideWatched && item.kind.playable && Progress.watched(c, item))
+            rule(key(item), parentKey(item), handKeys, keepKeys, hideWatched, item.kind.playable, hideWatched && item.kind.playable && Progress.watched(c, item))
         }
     }
 
@@ -106,5 +113,21 @@ object Hidden {
     private fun saveKeep(c: Context, s: Set<String>) {
         keep = s
         prefs(c).edit().putStringSet(KEEP, HashSet(s)).apply()
+    }
+}
+
+/**
+ * Tells the screens on view that something changed without leaving them (a title hidden or
+ * taken off Continue Watching from the press-and-hold menu), so they redraw in place.
+ */
+object Changes {
+    private val listeners = LinkedHashSet<() -> Unit>()
+    private val main by lazy { android.os.Handler(android.os.Looper.getMainLooper()) }
+
+    fun add(l: () -> Unit) { synchronized(listeners) { listeners += l } }
+    fun remove(l: () -> Unit) { synchronized(listeners) { listeners -= l } }
+
+    fun fire() {
+        main.post { synchronized(listeners) { listeners.toList() }.forEach { it() } }
     }
 }

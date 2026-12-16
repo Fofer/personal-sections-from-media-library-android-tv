@@ -46,12 +46,39 @@ object ContinueWatching {
      * What the row shows, most recently watched first. [onScreen] is every title already on
      * home; in shared mode those the server has as part watched join the list.
      */
-    fun items(c: Context, onScreen: List<LibraryItem>): List<LibraryItem> = pick(
-        Hidden.handList(c).mapTo(HashSet(), Hidden::key).let { h -> stored(c).filter { Hidden.key(it) !in h } },
-        if (Progress.shared(c)) onScreen.filter { it.kind.playable } else emptyList(),
-        { Progress.canResume(c, it) },
-        { Progress.lastWatched(c, it) },
-    )
+    fun items(c: Context, onScreen: List<LibraryItem>): List<LibraryItem> {
+        val hidden = Hidden.filter(c)
+        val gone = dismissals(c)
+        return pick(
+            stored(c).filter { !hidden(it) },
+            if (Progress.shared(c)) onScreen.filter { it.kind.playable } else emptyList(),
+            { Progress.canResume(c, it) },
+            { Progress.lastWatched(c, it) },
+            { gone.getLong(key(it), 0L) },
+        )
+    }
+
+    private fun key(item: LibraryItem) = item.kind.name + ":" + item.id
+
+    private fun dismissals(c: Context) =
+        c.getSharedPreferences(if (Progress.shared(c)) "cw_removed_shared" else "cw_removed_device", Context.MODE_PRIVATE)
+
+    /**
+     * "Remove from Continue Watching": takes the title off this row only, on this TV. Its
+     * resume spot stays, and nothing changes on the server. Playing it again later brings it
+     * back, because it's then watched more recently than it was removed.
+     */
+    @Synchronized
+    fun remove(c: Context, item: LibraryItem) {
+        dismissals(c).edit().putLong(key(item), System.currentTimeMillis()).apply()
+        val list = ArrayList(stored(c).filter { it.id != item.id })
+        try {
+            ObjectOutputStream(file(c).outputStream().buffered()).use { it.writeObject(list) }
+        } catch (e: Exception) {
+            android.util.Log.w("PersonalSections", "couldn't save Continue Watching", e)
+        }
+        Changes.fire()
+    }
 
     /** The rule on its own, without Android, for tests. */
     fun pick(
@@ -59,9 +86,11 @@ object ContinueWatching {
         extra: List<LibraryItem>,
         canResume: (LibraryItem) -> Boolean,
         lastWatched: (LibraryItem) -> Long,
+        removedAt: (LibraryItem) -> Long = { 0L },
     ): List<LibraryItem> =
         (stored + extra).distinctBy { it.kind.name + ":" + it.id }
             .filter(canResume)
+            .filter { removedAt(it) == 0L || lastWatched(it) > removedAt(it) }
             .sortedByDescending(lastWatched)
             .take(MAX_SHOWN)
 }

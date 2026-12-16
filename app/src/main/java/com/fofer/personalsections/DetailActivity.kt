@@ -164,10 +164,16 @@ class DetailActivity : FragmentActivity() {
  * Settings > Hidden titles. Nothing is changed on the server.
  */
 fun askToHide(c: Context, item: LibraryItem, after: () -> Unit) {
-    val name = if (item.kind == Kind.EPISODE) Format.episodeLabel(item) else item.title
+    val name = Format.displayName(item)
+    val (title, what) = when (item.kind) {
+        Kind.SHOW -> "Hide this show?" to "\"$name\" and all its episodes won't show on this TV any more."
+        Kind.GROUP -> "Hide this video group?" to "\"$name\" and all its videos won't show on this TV any more."
+        Kind.COLLECTION -> "Hide this collection?" to "\"$name\" won't show on this TV any more. What's in it still shows elsewhere."
+        else -> "Hide this title?" to "\"$name\" won't show on this TV any more."
+    }
     android.app.AlertDialog.Builder(c)
-        .setTitle("Hide this title?")
-        .setMessage("\"$name\" won't show on this TV any more. You can bring it back in Settings, under Hidden titles. Nothing changes on the server.")
+        .setTitle(title)
+        .setMessage("$what You can bring it back in Settings, under Hidden titles. Nothing changes on the server.")
         .setPositiveButton("Hide") { _, _ ->
             Hidden.hide(c, item)
             android.widget.Toast.makeText(c, "Hidden. Settings > Hidden titles brings it back.", android.widget.Toast.LENGTH_LONG).show()

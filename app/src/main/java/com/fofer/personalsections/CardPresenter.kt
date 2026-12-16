@@ -11,8 +11,12 @@ import androidx.leanback.widget.Presenter
 import coil.dispose
 import coil.load
 
-/** Simple cards: posters for movies, wide art for shows, episodes and videos. */
-class CardPresenter : Presenter() {
+/**
+ * Simple cards: posters for movies, wide art for shows, episodes and videos.
+ * Press and hold Select on a title's card for a small menu: Hide, and on the Continue
+ * Watching row ([continueRow]), Remove from Continue Watching.
+ */
+class CardPresenter(private val continueRow: Boolean = false) : Presenter() {
 
     companion object {
         /** Base size; Settings scales it (Small is half of this). */
@@ -58,6 +62,12 @@ class CardPresenter : Presenter() {
                     placeholder(ph)
                     error(ph)
                 }
+                // Seasons only show inside a show, which has its own Hide button.
+                if (item.kind != Kind.SEASON) {
+                    card.setOnLongClickListener { showMenu(it.context, item); true }
+                } else {
+                    noMenu(card)
+                }
             }
             is SeeAllCard -> {
                 card.setMainImageDimensions(px(280), px(158))
@@ -68,6 +78,7 @@ class CardPresenter : Presenter() {
                 markLink(card, false)
                 card.mainImageView?.dispose()
                 card.mainImage = ContextCompat.getDrawable(c, android.R.drawable.ic_menu_more)
+                noMenu(card)
             }
             is ActionCard -> {
                 card.setMainImageDimensions(px(280), px(158))
@@ -85,8 +96,31 @@ class CardPresenter : Presenter() {
                     Action.NONE -> android.R.drawable.ic_dialog_info
                 }
                 card.mainImage = ContextCompat.getDrawable(c, icon)
+                noMenu(card)
             }
         }
+    }
+
+    /** Cards are reused while scrolling, so one that isn't a title loses the menu. */
+    private fun noMenu(card: ImageCardView) {
+        card.setOnLongClickListener(null)
+        card.isLongClickable = false
+    }
+
+    private fun showMenu(c: android.content.Context, item: LibraryItem) {
+        val choices = ArrayList<Pair<String, () -> Unit>>()
+        if (continueRow) {
+            choices += "Remove from Continue Watching" to {
+                ContinueWatching.remove(c, item)
+                android.widget.Toast.makeText(c, "Removed from Continue Watching. It comes back if it's played again.", android.widget.Toast.LENGTH_LONG).show()
+            }
+        }
+        choices += Format.hideLabel(item) to { askToHide(c, item) {} }
+        android.app.AlertDialog.Builder(c)
+            .setTitle(Format.displayName(item))
+            .setItems(choices.map { it.first }.toTypedArray()) { _, which -> choices[which].second() }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     /**

@@ -111,9 +111,10 @@ class ContainerFragment : VerticalGridSupportFragment() {
      */
     private suspend fun contents(mode: Mode): List<LibraryItem> {
         val c = requireContext()
-        // Titles hidden by hand stay out. Watched episodes stay in, so a show can be rewatched.
+        // Titles hidden by hand stay out, and so do episodes or videos of a hidden show or
+        // group (in a collection). Watched episodes stay in, so a show can be rewatched.
         val hand = Hidden.handList(c).mapTo(HashSet(), Hidden::key)
-        val list = Repo.children(c, container, mode).filter { Hidden.key(it) !in hand }
+        val list = Repo.children(c, container, mode).filter { Hidden.key(it) !in hand && Hidden.parentKey(it) !in hand }
         val newest = Prefs.newestFirst(c, showId)
         return when (container.kind) {
             Kind.SHOW -> Seasons.folders(container, list)?.let { EpisodeOrder.folders(it, newest) }
@@ -132,12 +133,7 @@ class ContainerFragment : VerticalGridSupportFragment() {
         val bar = titleView as? OrderTitleView ?: return
         // A show, video group or collection can be hidden from here (not a single season).
         if (container.kind != Kind.SEASON) {
-            bar.hideButton.text = when (container.kind) {
-                Kind.SHOW -> "Hide this show"
-                Kind.GROUP -> "Hide this group"
-                Kind.COLLECTION -> "Hide this collection"
-                else -> "Hide"
-            }
+            bar.hideButton.text = Format.hideLabel(container)
             bar.hideButton.visibility = View.VISIBLE
             bar.hideButton.setOnClickListener { askToHide(requireContext(), container) { activity?.finish() } }
         }
@@ -171,18 +167,31 @@ class ContainerFragment : VerticalGridSupportFragment() {
         }
     }
 
+    /** A title hidden from the press-and-hold menu leaves the grid at once. */
+    private val onChange: () -> Unit = { if (isResumed && Hidden.version != loadedHidden) redrawHidden() }
+
+    private fun redrawHidden() {
+        loadedHidden = Hidden.version
+        lifecycleScope.launch {
+            try { show(contents(Mode.CACHED_ONLY)) } catch (e: CancellationException) { throw e } catch (_: Exception) { }
+        }
+    }
+
+    override fun onPause() {
+        Changes.remove(onChange)
+        super.onPause()
+    }
+
     override fun onResume() {
         super.onResume()
+        Changes.add(onChange)
         if (App.foregroundGen != loadedGen) {
             loadedGen = App.foregroundGen
             loadedHidden = Hidden.version
             load()
         } else if (Hidden.version != loadedHidden) {
             // An episode was hidden on its detail page: redraw without it.
-            loadedHidden = Hidden.version
-            lifecycleScope.launch {
-                try { show(contents(Mode.CACHED_ONLY)) } catch (e: CancellationException) { throw e } catch (_: Exception) { }
-            }
+            redrawHidden()
         } else {
             for (i in 0 until gridAdapter.size()) gridAdapter.replace(i, gridAdapter.get(i))
         }

@@ -186,18 +186,31 @@ class SeeAllFragment : VerticalGridSupportFragment() {
         }
     }
 
+    /** A title hidden from the press-and-hold menu leaves the grid at once. */
+    private val onChange: () -> Unit = { if (isResumed) dropHidden() }
+
+    override fun onPause() {
+        Changes.remove(onChange)
+        super.onPause()
+    }
+
+    private fun dropHidden() {
+        val left = all.filterNot(Hidden.filter(requireContext()))
+        if (left.size != all.size) {
+            all = left
+            redraw()
+        }
+    }
+
     override fun onResume() {
         super.onResume()
+        Changes.add(onChange)
         if (App.foregroundGen != loadedGen) {
             loadedGen = App.foregroundGen
             load()
         } else {
             // A title hidden on its detail page (or now watched, with Hide watched titles on) leaves the grid.
-            val left = all.filterNot(Hidden.filter(requireContext()))
-            if (left.size != all.size) {
-                all = left
-                redraw()
-            }
+            dropHidden()
             // Back from playback: redraw cards so "x min left" and "Watched" stay current.
             for (i in 0 until gridAdapter.size()) gridAdapter.replace(i, gridAdapter.get(i))
         }

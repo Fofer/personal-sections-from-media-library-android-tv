@@ -60,16 +60,28 @@ class SearchActivity : FragmentActivity() {
     private var loaded = false
     private var typingJob: Job? = null
 
+    /** A title hidden from the press-and-hold menu leaves the results at once. */
+    private val onChange: () -> Unit = { dropHidden() }
+
+    private fun dropHidden() {
+        if (!loaded) return
+        val left = pool.filterNot(Hidden.filter(this))
+        if (left.size != pool.size) {
+            pool = left
+            search(delayMs = 0)
+        }
+    }
+
+    override fun onPause() {
+        Changes.remove(onChange)
+        super.onPause()
+    }
+
     override fun onResume() {
         super.onResume()
+        Changes.add(onChange)
         // A title hidden on its detail page leaves the results on the way back.
-        if (loaded) {
-            val left = pool.filterNot(Hidden.filter(this))
-            if (left.size != pool.size) {
-                pool = left
-                search(delayMs = 0)
-            }
-        }
+        dropHidden()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

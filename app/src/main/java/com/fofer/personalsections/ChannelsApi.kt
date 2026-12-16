@@ -7,7 +7,11 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 
-/** Read-only client for the Channels DVR HTTP API. Only GET requests, ever. */
+/**
+ * Client for the Channels DVR HTTP API. Everything here is a GET. The app's only writes
+ * are in ServerProgress (Shared with Channels mode, where a title was stopped and whether it
+ * was finished).
+ */
 class ChannelsApi(private val base: String) {
 
     fun getText(path: String): String {
@@ -286,6 +290,8 @@ class ChannelsApi(private val base: String) {
                 // [Unverified] field name for actors; an empty list when the server sends none.
                 cast = o.strs("cast"),
                 showId = if (kind == Kind.EPISODE) o.str("show_id") else "",
+                // A video's group, so hiding the group hides its videos too.
+                parentId = if (kind == Kind.VIDEO) groupKey(o.str("video_group_id")) else "",
                 airDate = if (kind == Kind.EPISODE) AIR_DATE_FIELDS.map { o.str(it) }.firstOrNull { it.isNotBlank() }.orEmpty() else "",
             )
         }

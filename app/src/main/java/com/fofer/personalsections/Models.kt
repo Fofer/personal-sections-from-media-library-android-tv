@@ -44,7 +44,7 @@ data class LibraryItem(
     val collectionType: String,
     /** An episode's original air date as the server sent it (see ChannelsApi.AIR_DATE_FIELDS). */
     val airDate: String = "",
-    /** For a SEASON: the show's id. */
+    /** For a SEASON: the show's id. For a VIDEO: its group (ChannelsApi.groupKey). */
     val parentId: String = "",
     /** For a SEASON: its episodes' ids, and which of them the server marks watched. */
     val childIds: List<String> = emptyList(),

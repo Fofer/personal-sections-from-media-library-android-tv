@@ -36,6 +36,21 @@ object Format {
 
     private fun plural(n: Int, one: String, many: String) = if (n == 1) "1 $one" else "$n $many"
 
+    /** A title's own name: "Show · S2 E3 · Title" for an episode, the video's own title for a video. */
+    fun displayName(item: LibraryItem): String = when (item.kind) {
+        Kind.EPISODE -> episodeLabel(item)
+        Kind.VIDEO -> item.episodeTitle.ifBlank { item.title }
+        else -> item.title
+    }
+
+    /** The words on the Hide button or menu line for this kind of title. */
+    fun hideLabel(item: LibraryItem): String = when (item.kind) {
+        Kind.SHOW -> "Hide this show and its episodes"
+        Kind.GROUP -> "Hide this video group and its videos"
+        Kind.COLLECTION -> "Hide this collection"
+        else -> "Hide this title"
+    }
+
     /** Main line on a card. */
     fun cardTitle(item: LibraryItem): String = when (item.kind) {
         Kind.EPISODE -> {

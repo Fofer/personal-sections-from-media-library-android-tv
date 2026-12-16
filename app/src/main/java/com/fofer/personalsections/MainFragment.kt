@@ -59,8 +59,26 @@ class MainFragment : BrowseSupportFragment() {
         showMessage(ActionCard(Action.NONE, "Loading…", "One moment"))
     }
 
+    /** A title hidden, or taken off Continue Watching, from the press-and-hold menu. */
+    private val onChange: () -> Unit = {
+        if (isResumed) {
+            if (Hidden.version != loadedHidden) {
+                loadedHidden = Hidden.version
+                load(keyChanged = false)
+            } else if (loadJob?.isActive != true) {
+                refreshContinue()
+            }
+        }
+    }
+
+    override fun onPause() {
+        Changes.remove(onChange)
+        super.onPause()
+    }
+
     override fun onResume() {
         super.onResume()
+        Changes.add(onChange)
         val c = requireContext()
         val key = Prefs.key(c)
         val gen = App.foregroundGen
@@ -277,7 +295,7 @@ class MainFragment : BrowseSupportFragment() {
             row != null && has -> updateRow(ContinueWatching.TITLE, row)
             // Added or taken away in place, so the rest of home stays where it was.
             row != null -> {
-                val a = ArrayObjectAdapter(CardPresenter())
+                val a = ArrayObjectAdapter(CardPresenter(continueRow = true))
                 a.addAll(0, row.items)
                 rowsAdapter.add(0, ListRow(HeaderItem(500L, row.title), a))
                 shown = listOf(row) + rest
@@ -304,7 +322,7 @@ class MainFragment : BrowseSupportFragment() {
         } else {
             rowsAdapter.clear()
             rows.forEachIndexed { i, r ->
-                val a = ArrayObjectAdapter(CardPresenter())
+                val a = ArrayObjectAdapter(CardPresenter(continueRow = r.title == ContinueWatching.TITLE))
                 a.addAll(0, r.items)
                 rowsAdapter.add(ListRow(HeaderItem(i.toLong(), r.title), a))
             }
