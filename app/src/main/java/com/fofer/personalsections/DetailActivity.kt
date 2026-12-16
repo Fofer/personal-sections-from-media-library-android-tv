@@ -34,6 +34,7 @@ class DetailActivity : FragmentActivity() {
     private lateinit var progress: TextView
     private lateinit var keep: Button
     private lateinit var repeat: Button
+    private lateinit var noContinue: Button
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -114,11 +115,23 @@ class DetailActivity : FragmentActivity() {
             toggleKeep(this, item)
             showKeep()
         }
+        noContinue = findViewById(R.id.no_continue)
+        // Only something that plays here can be on Continue Watching.
+        noContinue.visibility = if (item.kind.playable && !Playback.isStrmLink(item)) View.VISIBLE else View.GONE
+        noContinue.setOnClickListener {
+            toggleNoContinue(this, item)
+            showNoContinue()
+        }
         repeat = findViewById(R.id.repeat)
         // A stream link doesn't play here, so it has nothing to repeat.
         repeat.visibility = if (Playback.isStrmLink(item)) View.GONE else View.VISIBLE
         repeat.compoundDrawableTintList = repeat.textColors
-        repeat.setOnClickListener { askRepeat(this, item) { showRepeat() } }
+        repeat.setOnClickListener { askRepeat(this, item) { showRepeat(); showNoContinue() } }
+    }
+
+    /** The Continue Watching button, saying whether this title stays off that row. */
+    private fun showNoContinue() {
+        noContinue.text = NoContinue.buttonLabel(this, item)
     }
 
     /** The Repeat button, saying what it's set to for this title. */
@@ -152,6 +165,7 @@ class DetailActivity : FragmentActivity() {
         super.onResume()
         showKeep()
         showRepeat()
+        showNoContinue()
         showPlayedBar()
         val pos = Progress.position(this, item)
         val resume = Progress.canResume(this, item)
@@ -327,5 +341,14 @@ fun toggleKeep(c: Context, item: LibraryItem) {
         else -> "it"
     }
     val msg = if (on) "Always show is on: $what stay on screen even when watched." else "Always show is off for this title."
+    android.widget.Toast.makeText(c, msg, android.widget.Toast.LENGTH_LONG).show()
+}
+
+/** "Keep out of Continue Watching" on or off, with a short note on what it means. */
+fun toggleNoContinue(c: Context, item: LibraryItem) {
+    val on = !NoContinue.excluded(c, item)
+    NoContinue.set(c, item, on)
+    val msg = if (on) "Kept out of Continue Watching. Resume from still works on this page."
+        else "This title can show in Continue Watching."
     android.widget.Toast.makeText(c, msg, android.widget.Toast.LENGTH_LONG).show()
 }

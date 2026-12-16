@@ -174,6 +174,12 @@ Limits: search only covers what the rows load. Episodes inside a show are found 
 - **Remove from Continue Watching:** press and hold Select on a card in that row. It takes the
   title off the row on this TV only. Its resume spot stays (Resume from still shows on its
   page), and nothing changes on the server. Playing it again later puts it back on the row.
+- **Keep out of Continue Watching:** a button on a movie, episode or video's own page, reading
+  On or Off. It's Off by default, except for a title set to **Loop until stopped**, where it
+  turns On by itself so a fireplace or aquarium video doesn't sit on the row. Either way,
+  select it to switch. While On, the title never shows on the row on this TV, even after it's
+  played again. Resume from, the played bar and the server's progress don't change. The code is
+  `NoContinue` in `Prefs.kt`.
 - **Next episode:** when an episode ends, an "Up next" box shows the next one in story order
   with a 10 second countdown. **Play now** starts it, **Cancel** or Back goes back to the
   episode list. Turn it off in Settings.
@@ -216,7 +222,8 @@ Set it in either place:
   change it or turn it off.
 
 The choice is remembered for that title on this TV, so a video set to loop keeps looping the
-next time it's played, until it's set back to Off. While it repeats, the next episode's
+next time it's played, until it's set back to Off. A title set to Loop until stopped stays off
+Continue Watching unless that is turned off on its page. While it repeats, the next episode's
 countdown doesn't show, the title isn't marked watched until the last play ends, and the app
 keeps the screen on. It stops if the TV itself goes to sleep or is turned off. Nothing is
 changed on the server. The code is `Repeat` in `Prefs.kt` and the settings menu in

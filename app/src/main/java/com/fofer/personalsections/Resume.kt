@@ -49,9 +49,11 @@ object ContinueWatching {
     fun items(c: Context, onScreen: List<LibraryItem>): List<LibraryItem> {
         val hidden = Hidden.filter(c)
         val gone = dismissals(c)
+        // "Keep out of Continue Watching", and titles set to Repeat, never show on this row.
+        val out: (LibraryItem) -> Boolean = { NoContinue.excluded(c, it) }
         return pick(
-            stored(c).filter { !hidden(it) },
-            if (Progress.shared(c)) onScreen.filter { it.kind.playable } else emptyList(),
+            stored(c).filter { !hidden(it) && !out(it) },
+            if (Progress.shared(c)) onScreen.filter { it.kind.playable && !out(it) } else emptyList(),
             { Progress.canResume(c, it) },
             { Progress.lastWatched(c, it) },
             { gone.getLong(key(it), 0L) },
