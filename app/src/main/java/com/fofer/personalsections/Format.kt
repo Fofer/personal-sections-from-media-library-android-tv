@@ -81,9 +81,10 @@ object Format {
     fun keepLabel(kept: Boolean): String = if (kept) "Stop always showing" else "Always show, even when watched"
 
     /** Main line on a card. */
-    fun cardTitle(item: LibraryItem): String = when (item.kind) {
+    /** [inSeason]: the card is inside a season's screen, whose title already names the season. */
+    fun cardTitle(item: LibraryItem, inSeason: Boolean = false): String = when (item.kind) {
         Kind.EPISODE -> {
-            val num = seasonEpisode(item)
+            val num = if (inSeason && item.season > 0 && item.episode > 0) "E${item.episode}" else seasonEpisode(item)
             listOf(num, item.episodeTitle).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { item.title }
         }
         Kind.VIDEO -> item.episodeTitle.ifBlank { item.title }

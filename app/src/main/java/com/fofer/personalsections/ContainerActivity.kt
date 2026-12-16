@@ -63,7 +63,7 @@ class ContainerFragment : VerticalGridSupportFragment() {
         const val ARG_ITEM = "item"
     }
 
-    private val gridAdapter = ArrayObjectAdapter(CardPresenter())
+    private val gridAdapter = ArrayObjectAdapter(CardPresenter(inSeason = { ::container.isInitialized && container.kind == Kind.SEASON }))
     private lateinit var container: LibraryItem
     private var shown: List<LibraryItem> = emptyList()
     private var loadedGen = -1

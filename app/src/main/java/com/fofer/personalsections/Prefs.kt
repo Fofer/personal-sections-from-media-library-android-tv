@@ -140,12 +140,16 @@ object Prefs {
 
     /** Changes whenever the server, the chosen sections or the Resume progress setting change, so home reloads. */
     fun key(c: Context): String = server(c) + "#" + sectionIds(c).joinToString(",") + "#" + resumeMode(c) +
-        "#" + showContinueRow(c) + "#" + showJustAddedRow(c) + "#" + justAddedDays(c)
+        "#" + showContinueRow(c) + "#" + showJustAddedRow(c) + "#" + justAddedDays(c) + "#" + showFavoritesRow(c)
 
     /** How many days a title stays on the Just Added row. */
     val JUST_ADDED_DAYS = listOf(3, 7, 14, 30)
     fun justAddedDays(c: Context): Int = sp(c).getInt("just_added_days", 14).takeIf { it in JUST_ADDED_DAYS } ?: 14
     fun setJustAddedDays(c: Context, v: Int) { sp(c).edit().putInt("just_added_days", v).apply() }
+
+    /** Cards: a title too long for its card scrolls while the card is highlighted. */
+    fun scrollTitles(c: Context): Boolean = sp(c).getBoolean("scroll_titles", false)
+    fun setScrollTitles(c: Context, v: Boolean) { sp(c).edit().putBoolean("scroll_titles", v).apply() }
 
     /** Home: the Continue Watching row. */
     fun showContinueRow(c: Context): Boolean = sp(c).getBoolean("show_continue_row", true)
@@ -154,6 +158,8 @@ object Prefs {
     /** Home: the Just Added row. */
     fun showJustAddedRow(c: Context): Boolean = sp(c).getBoolean("show_just_added_row", true)
     fun setShowJustAddedRow(c: Context, v: Boolean) { sp(c).edit().putBoolean("show_just_added_row", v).apply() }
+    fun showFavoritesRow(c: Context): Boolean = sp(c).getBoolean("show_favorites_row", true)
+    fun setShowFavoritesRow(c: Context, v: Boolean) { sp(c).edit().putBoolean("show_favorites_row", v).apply() }
 
     /**
      * "100.1.2.3" -> "http://100.1.2.3:8089". Keeps a scheme, port or path that was typed.

@@ -143,12 +143,18 @@ class SetupActivity : FragmentActivity() {
         val autoNext = findViewById<CheckBox>(R.id.auto_next)
         autoNext.isChecked = Prefs.autoNext(this)
         autoNext.setOnCheckedChangeListener { _, on -> Prefs.setAutoNext(this, on) }
+        val scrollTitles = findViewById<CheckBox>(R.id.scroll_titles)
+        scrollTitles.isChecked = Prefs.scrollTitles(this)
+        scrollTitles.setOnCheckedChangeListener { _, on -> Prefs.setScrollTitles(this, on) }
         val continueRow = findViewById<CheckBox>(R.id.show_continue_row)
         continueRow.isChecked = Prefs.showContinueRow(this)
         continueRow.setOnCheckedChangeListener { _, on -> Prefs.setShowContinueRow(this, on) }
         val justAddedRow = findViewById<CheckBox>(R.id.show_just_added_row)
         justAddedRow.isChecked = Prefs.showJustAddedRow(this)
         justAddedRow.setOnCheckedChangeListener { _, on -> Prefs.setShowJustAddedRow(this, on) }
+        val favoritesRow = findViewById<CheckBox>(R.id.show_favorites_row)
+        favoritesRow.isChecked = Prefs.showFavoritesRow(this)
+        favoritesRow.setOnCheckedChangeListener { _, on -> Prefs.setShowFavoritesRow(this, on) }
         // How long a title stays on Just Added.
         val dayButtons = listOf(R.id.just_added_3, R.id.just_added_7, R.id.just_added_14, R.id.just_added_30).map { findViewById<Button>(it) }
         fun showDays() {

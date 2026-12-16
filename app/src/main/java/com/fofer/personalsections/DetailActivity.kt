@@ -33,6 +33,7 @@ class DetailActivity : FragmentActivity() {
     private lateinit var startOver: Button
     private lateinit var progress: TextView
     private lateinit var keep: Button
+    private lateinit var favorite: Button
     private lateinit var repeat: Button
     private lateinit var noContinue: Button
     private lateinit var removeContinue: Button
@@ -129,6 +130,12 @@ class DetailActivity : FragmentActivity() {
         more = findViewById(R.id.more)
         extras = findViewById(R.id.extras)
         more.setOnClickListener { setExtras(extras.visibility != View.VISIBLE) }
+        favorite = findViewById(R.id.favorite)
+        favorite.setOnClickListener {
+            Favorites.toggle(this, item)
+            showFavorite()
+        }
+        showFavorite()
         keep = findViewById(R.id.keep)
         keep.setOnClickListener {
             toggleKeep(this, item)
@@ -163,7 +170,7 @@ class DetailActivity : FragmentActivity() {
         extras.visibility = if (open) View.VISIBLE else View.INVISIBLE
         more.text = if (open) "Fewer options \u25C2" else "More options \u25B8"
         // Closed, the options still hold their space, so opening them moves nothing.
-        if (open) keep.requestFocus() else more.requestFocus()
+        if (open) favorite.requestFocus() else more.requestFocus()
     }
 
     /** The Continue Watching button, saying whether this title stays off that row. */
@@ -187,9 +194,17 @@ class DetailActivity : FragmentActivity() {
         val played = Format.playedFraction(this, item)
         poster.foregroundGravity = android.view.Gravity.FILL
         poster.foreground = if (played == null) null else CardOverlay(
-            null, played, Format.dp(this, 5).toFloat(),
+            null, null, played, Format.dp(this, 5).toFloat(),
             androidx.core.content.ContextCompat.getColor(this, R.color.progress_bar),
         )
+    }
+
+    /** The Favorites button, with the star beside it while it's a favorite. */
+    private fun showFavorite() {
+        val on = Favorites.isFavorite(this, item)
+        favorite.text = Favorites.label(on)
+        favorite.setCompoundDrawablesRelativeWithIntrinsicBounds(if (on) R.drawable.ic_star else 0, 0, 0, 0)
+        favorite.compoundDrawablePadding = Format.dp(this, 8)
     }
 
     /** The Always show button, with the pushpin beside it while it's on. */
@@ -199,12 +214,9 @@ class DetailActivity : FragmentActivity() {
         keep.setCompoundDrawablesRelativeWithIntrinsicBounds(if (kept) R.drawable.ic_pin else 0, 0, 0, 0)
         keep.compoundDrawablePadding = Format.dp(this, 8)
         // A stream link never plays here, so Always show only matters when "Hide watched titles"
-        // is on (it could be marked watched elsewhere). Otherwise it has no options at all, and
-        // More options goes too, so nobody opens an empty column.
+        // is on (it could be marked watched elsewhere). Favorites still applies, so More options stays.
         if (Playback.isStrmLink(item)) {
-            val useful = Prefs.hideWatched(this)
-            keep.visibility = if (useful) View.VISIBLE else View.GONE
-            more.visibility = if (useful) View.VISIBLE else View.GONE
+            keep.visibility = if (Prefs.hideWatched(this)) View.VISIBLE else View.GONE
         }
     }
 

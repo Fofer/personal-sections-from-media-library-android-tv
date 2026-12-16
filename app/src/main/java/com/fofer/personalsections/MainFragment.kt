@@ -39,6 +39,7 @@ class MainFragment : BrowseSupportFragment() {
     private var loadedKey: String? = null
     private var loadedGen = -1
     private var loadedHidden = -1
+    private var loadedFav = -1
     private var drawnSize = -1
     /** What the media rows show right now (message and Options rows not included). */
     private var shown: List<RowData> = emptyList()
@@ -63,8 +64,9 @@ class MainFragment : BrowseSupportFragment() {
     /** A title hidden, or taken off Continue Watching, from the press-and-hold menu. */
     private val onChange: () -> Unit = {
         if (isResumed) {
-            if (Hidden.version != loadedHidden) {
+            if (Hidden.version != loadedHidden || Favorites.version != loadedFav) {
                 loadedHidden = Hidden.version
+                loadedFav = Favorites.version
                 // Redraw what's on screen now (an Always show pin, a reset), then reload.
                 refreshCards()
                 load(keyChanged = false)
@@ -86,12 +88,14 @@ class MainFragment : BrowseSupportFragment() {
         val key = Prefs.key(c)
         val gen = App.foregroundGen
         val hiddenNow = Hidden.version
-        if (key != loadedKey || gen != loadedGen || hiddenNow != loadedHidden) {
+        val favNow = Favorites.version
+        if (key != loadedKey || gen != loadedGen || hiddenNow != loadedHidden || favNow != loadedFav) {
             // A title hidden or unhidden reloads the rows in place, without "Loading…".
             val keyChanged = key != loadedKey
             loadedKey = key
             loadedGen = gen
             loadedHidden = hiddenNow
+            loadedFav = favNow
             load(keyChanged)
         } else if (drawnSize != Prefs.cardSize(c)) {
             // Card size changed in Settings: draw the same rows again at the new size.
@@ -309,13 +313,17 @@ class MainFragment : BrowseSupportFragment() {
         val out = ArrayList<RowData>()
         continueRow(c, rows)?.let { out += it }
         if (Prefs.showJustAddedRow(c)) Repo.justAdded(c).takeIf { it.isNotEmpty() }?.let { out += RowData(JustAdded.TITLE, it) }
+        if (Prefs.showFavoritesRow(c)) {
+            val hidden = Hidden.filter(c)
+            Favorites.list(c).filterNot(hidden).take(SeeAll.HOME_MAX).takeIf { it.isNotEmpty() }?.let { out += RowData(Favorites.TITLE, it) }
+        }
         return out
     }
 
     /** The Continue Watching row for these rows, or null when nothing is part watched. */
     private fun continueRow(c: Context, rows: List<RowData>): RowData? {
         if (!Prefs.showContinueRow(c)) return null
-        val onScreen = rows.filter { it.title != ContinueWatching.TITLE && it.title != JustAdded.TITLE }
+        val onScreen = rows.filter { it.title != ContinueWatching.TITLE && it.title != JustAdded.TITLE && it.title != Favorites.TITLE }
             .flatMap { r -> r.items.filterIsInstance<LibraryItem>() }
         val items = ContinueWatching.items(c, onScreen)
         return if (items.isEmpty()) null else RowData(ContinueWatching.TITLE, items)

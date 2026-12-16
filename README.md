@@ -88,7 +88,10 @@ Open **Settings** from the **Options** row at the bottom of the home screen.
   Inside a show, watched episodes stay listed so the show can be rewatched. The exception:
   titles marked **Always show** stay on screen even when watched (see Hiding titles). Settings
   says so under the option.
-- **Home rows:** Continue Watching and Just Added, each can be turned off (both on by
+- **Card titles:** "Scroll long titles when highlighted" (off by default). A title too long
+  for its card, like an episode with its guests' names, scrolls sideways while the card is
+  highlighted.
+- **Home rows:** Continue Watching, Just Added and Favorites, each can be turned off (all on by
   default) for a home screen with just your movies, shows and videos.
 - **Just Added keeps:** how long a title stays on the Just Added row after it's added to the
   section: 3, 7, 14 (default) or 30 days.
@@ -197,6 +200,14 @@ Continue Watching and Just Added are both optional: Settings > Home rows.
 in the last 14 days (3, 7, 14 or 30 in Settings, "Just Added keeps"), newest first, all in
 one row. It shows only when there's something new.
 
+## Favorites
+
+Mark anything as a favorite: press and hold its card and pick **Add to Favorites**, or open its
+page, choose **More options** and pick **Add to Favorites**. A favorite gets a gold star in its
+card's top right corner, and shows on the **Favorites** row under Just Added, most recently added
+first. The same steps say **Remove from Favorites** to take it off. Favorites are kept on this TV
+only; nothing changes on the Channels DVR server. The row can be turned off in Settings > Home rows.
+
 ## Home's card sizes
 
 Continue Watching keeps the size set in Settings. Just Added and the rows under it are drawn 15% smaller,
@@ -213,6 +224,9 @@ with up to two lines for a long title, so Continue Watching stands out.
   options** are smaller. More options opens Always show, Remove from Continue Watching, Keep
   out of Continue Watching and Repeat in a column to their right. That space is held even
   while they're closed, so opening them moves nothing else on the page.
+
+Inside a season's screen, episode cards read "E3 · Title" rather than "S2 E3 · Title",
+since the screen's title already names the season.
 
 ## Continue Watching, next episode and captions
 

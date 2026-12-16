@@ -171,12 +171,21 @@
                     android:orientation="vertical"
                     android:visibility="invisible">
 
+                <!-- Favorites: a star on the card and a place on home's Favorites row. -->
+                <Button
+                    android:id="@+id/favorite"
+                    style="@style/SmallButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Add to Favorites" />
+
                 <!-- Always show: stays on screen when watched, even with Hide watched titles on. -->
                 <Button
                     android:id="@+id/keep"
                     style="@style/SmallButton"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
                     android:text="Always show, even when watched" />
 
                 <!-- Remove from Continue Watching: shown only while the title is on that row. -->

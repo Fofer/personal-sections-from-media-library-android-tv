@@ -21,6 +21,8 @@ class CardPresenter(
     private val continueRow: Boolean = false,
     /** Home's rows under Continue Watching are drawn a bit smaller, so that row stands out. */
     private val shrink: Float = 1f,
+    /** True inside a season's screen: episodes then read "E3", without the season. */
+    private val inSeason: () -> Boolean = { false },
 ) : Presenter() {
 
     companion object {
@@ -43,6 +45,17 @@ class CardPresenter(
         card.isFocusable = true
         card.isFocusableInTouchMode = true
         card.setInfoAreaBackgroundColor(ContextCompat.getColor(parent.context, R.color.card_bg))
+        // Scroll long titles (a setting): the title runs while this card has focus. Leanback
+        // keeps its own focus listener on the card (for the zoom), so this watches focus instead.
+        val watch = android.view.ViewTreeObserver.OnGlobalFocusChangeListener { _, now ->
+            val title = card.findViewById<TextView>(androidx.leanback.R.id.title_text) ?: return@OnGlobalFocusChangeListener
+            val on = now === card && title.ellipsize == TextUtils.TruncateAt.MARQUEE
+            if (title.isSelected != on) title.isSelected = on
+        }
+        card.addOnAttachStateChangeListener(object : android.view.View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: android.view.View) { v.viewTreeObserver.addOnGlobalFocusChangeListener(watch) }
+            override fun onViewDetachedFromWindow(v: android.view.View) { v.viewTreeObserver.removeOnGlobalFocusChangeListener(watch) }
+        })
         return ViewHolder(card)
     }
 
@@ -58,10 +71,10 @@ class CardPresenter(
                 card.setMainImageDimensions(px(w), px(h))
                 fitText(card, px(w))
                 card.setMainImageScaleType(ImageView.ScaleType.CENTER_CROP)
-                card.titleText = Format.cardTitle(item)
+                card.titleText = Format.cardTitle(item, inSeason())
                 card.contentText = Format.cardDetail(c, item)
                 markLink(card, Playback.isStrmLink(item))
-                markCard(card, item.kind != Kind.COLLECTION && Hidden.isKept(c, item), Format.playedFraction(c, item))
+                markCard(card, item.kind != Kind.COLLECTION && Hidden.isKept(c, item), Format.playedFraction(c, item), Favorites.isFavorite(c, item))
                 card.mainImage = ph
                 card.mainImageView?.load(imageFor(item)) {
                     crossfade(true)
@@ -120,6 +133,7 @@ class CardPresenter(
                 android.widget.Toast.makeText(c, "Removed from Continue Watching. It comes back if it's played again.", android.widget.Toast.LENGTH_LONG).show()
             }
         }
+        choices += Favorites.label(Favorites.isFavorite(c, item)) to { Favorites.toggle(c, item) }
         choices += Format.hideLabel(item) to { askToHide(c, item) {} }
         if (item.kind != Kind.COLLECTION) {
             choices += Format.keepLabel(Hidden.isKept(c, item)) to { toggleKeep(c, item) }
@@ -151,9 +165,9 @@ class CardPresenter(
      * bottom for a part-watched title, as wide as the share played. Cards are reused while
      * scrolling, so others are put back to none.
      */
-    private fun markCard(card: ImageCardView, kept: Boolean, played: Float?) {
+    private fun markCard(card: ImageCardView, kept: Boolean, played: Float?, fav: Boolean = false) {
         val v = card.mainImageView ?: return
-        if (!kept && played == null) {
+        if (!kept && played == null && !fav) {
             v.foreground = null
             return
         }
@@ -161,6 +175,7 @@ class CardPresenter(
         v.foregroundGravity = android.view.Gravity.FILL
         v.foreground = CardOverlay(
             if (kept) ContextCompat.getDrawable(c, R.drawable.ic_kept_badge) else null,
+            if (fav) ContextCompat.getDrawable(c, R.drawable.ic_star_badge) else null,
             played,
             Format.dp(c, 4).toFloat(),
             ContextCompat.getColor(c, R.color.progress_bar),
@@ -169,13 +184,26 @@ class CardPresenter(
 
     /** Keeps the title and detail lines to the card's width, cut off with "…" if longer. */
     private fun fitText(card: ImageCardView, widthPx: Int) {
+        val scroll = Prefs.scrollTitles(card.context)
         for (id in listOf(androidx.leanback.R.id.title_text, androidx.leanback.R.id.content_text)) {
             val t = card.findViewById<TextView>(id) ?: continue
             t.maxWidth = widthPx
-            // Smaller cards let a long title use a second line rather than cut it off.
-            t.maxLines = if (shrink < 1f && id == androidx.leanback.R.id.title_text) 2 else 1
-            t.ellipsize = TextUtils.TruncateAt.END
+            if (scroll && id == androidx.leanback.R.id.title_text) {
+                // One line that scrolls sideways while the card is highlighted.
+                t.isSingleLine = true
+                t.maxLines = 1
+                t.setHorizontallyScrolling(true)
+                t.ellipsize = TextUtils.TruncateAt.MARQUEE
+                t.marqueeRepeatLimit = -1
+            } else {
+                t.isSingleLine = false
+                // Smaller cards let a long title use a second line rather than cut it off.
+                t.maxLines = if (shrink < 1f && id == androidx.leanback.R.id.title_text) 2 else 1
+                t.ellipsize = TextUtils.TruncateAt.END
+                t.isSelected = false
+            }
         }
+        card.findViewById<TextView>(androidx.leanback.R.id.title_text)?.isSelected = scroll && card.hasFocus()
     }
 
     override fun onUnbindViewHolder(viewHolder: ViewHolder) {
@@ -187,6 +215,7 @@ class CardPresenter(
 /** The pushpin and the green played bar, drawn over a card's picture. */
 class CardOverlay(
     private val pin: android.graphics.drawable.Drawable?,
+    private val star: android.graphics.drawable.Drawable?,
     private val played: Float?,
     private val barPx: Float,
     barColor: Int,
@@ -201,11 +230,14 @@ class CardOverlay(
             canvas.drawRect(b.left.toFloat(), top, b.right.toFloat(), b.bottom.toFloat(), track)
             canvas.drawRect(b.left.toFloat(), top, b.left + b.width() * played, b.bottom.toFloat(), bar)
         }
-        pin?.let {
-            val w = it.intrinsicWidth
-            val h = it.intrinsicHeight
-            it.setBounds(b.right - w, b.top, b.right, b.top + h)
-            it.draw(canvas)
+        // The star sits in the top right corner; the pin, when there's one too, just left of it.
+        var right = b.right
+        for (d in listOfNotNull(star, pin)) {
+            val w = d.intrinsicWidth
+            val h = d.intrinsicHeight
+            d.setBounds(right - w, b.top, right, b.top + h)
+            d.draw(canvas)
+            right -= w - w / 6
         }
     }
 

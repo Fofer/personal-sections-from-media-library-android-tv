@@ -240,6 +240,30 @@
             android:paddingStart="150dp"
             android:text="The CC button in the player (press Up while the controls show) turns captions on or off for that title, or that whole show. It's remembered and wins over Captions always on." />
 
+        <!-- Cards: long titles scroll while highlighted. -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                style="@style/CompactLabel"
+                android:layout_width="150dp"
+                android:layout_height="wrap_content"
+                android:text="Card titles" />
+
+            <CheckBox
+                android:id="@+id/scroll_titles"
+                style="@style/CompactButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:buttonTint="@color/big_button_text"
+                android:paddingStart="8dp"
+                android:text="Scroll long titles when highlighted" />
+        </LinearLayout>
+
         <!-- Home: the two rows at the top, each optional. -->
         <LinearLayout
             android:layout_width="match_parent"
@@ -272,6 +296,16 @@
                 android:buttonTint="@color/big_button_text"
                 android:paddingStart="8dp"
                 android:text="Just Added" />
+
+            <CheckBox
+                android:id="@+id/show_favorites_row"
+                style="@style/CompactButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:buttonTint="@color/big_button_text"
+                android:paddingStart="8dp"
+                android:text="Favorites" />
         </LinearLayout>
 
         <!-- How long a title stays on the Just Added row. -->
