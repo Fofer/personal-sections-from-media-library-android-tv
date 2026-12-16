@@ -15,6 +15,8 @@ and only in the "Shared with Channels" Resume progress mode: where a title was s
 whether it was finished, so the Channels apps pick up from the same spot. "This TV only"
 mode never writes anything. Hiding titles never changes the server.
 
+Channels already shows Personal Sections in its Apple TV and iOS apps. This app brings them to Android TV and Google TV, where the Channels app doesn't show them yet.
+
 ## Setting it up on another TV
 
 You need: a Google TV or Android TV (Android 8 or newer), a Mac or PC with `adb`
@@ -196,42 +198,6 @@ apps still show everything.
   watched (up to the 200 most recent). Each has its own **Unhide** button. There's no "unhide
   all". A watched title that's unhidden stays on screen even with Hide watched titles on, until
   it's hidden again.
-
-## Not tested yet
-
-- Writing progress back in Shared mode. The playback_time call answered 200 when tried by
-  hand; the app's own sends haven't been watched yet. If the server doesn't take one, the
-  TV's own mark still works.
-- Press and hold Select on a card (long press). Some remotes may not send a long press.
-- Hiding a whole season, and Always show on shows, seasons, video groups and titles.
-- Each new build's data code is compiled and checked against a fake server first; the
-  screens first compile on your machine.
-- Video groups, single video group rows, collections and the `GroupID=` rule.
-- Playing a video from a video group (uses the same `/dvr/files/{id}` path as movies).
-- The `import` rule (treated as "the file is under an Imports folder").
-- Sort direction: "forward" is read as newest first, or A to Z.
-- Imported `.strm` titles (links to videos elsewhere). The server's HLS endpoint returns an
-  error for these, but `/dvr/files/{id}/stream.mpg` returns the link inside the `.strm` as
-  plain text. The player reads that link (http or https only) and plays it directly, then
-  falls back to HLS. The order lives in `Playback.kt`.
-- The air date field on `/api/v1/shows/{id}/episodes`. The names tried are listed in
-  `ChannelsApi.AIR_DATE_FIELDS`; add the right one there if dates don't show.
-- Label rules on video group rows use the labels in `/dvr/groups`, since `/api/v1/video_groups`
-  doesn't include them.
-- An `https://` server address (no port is added for https).
-- Captions in recordings. Broadcast captions (CEA-608) ride inside the video, and the player
-  only looks for them where the stream says they're there, so earlier builds said "No captions"
-  on every recording. The player now always looks for caption channel 1 (`Captions.kt`) and
-  reads the first segment to list a video's tracks, instead of trusting the playlist's list. The
-  catch: a video with no captions shows "Captions off" or "Captions on" with nothing on screen,
-  because the button can't tell ahead of time.
-- Moving Up from the player controls to the Captions button.
-- Next episode needs the server to send `show_id` on each episode (not yet confirmed).
-- The Text size setting on every screen.
-- Continue Watching in Shared mode only sees titles that are on home or were played on this TV.
-- Markers saved by earlier builds stay with Shared mode; This TV only starts empty.
-- Hiding and unhiding, the confirm box, and the Hide button in a show's title bar (press Up).
-- The Hidden titles page with a long list of watched titles.
 
 ## Build
 
