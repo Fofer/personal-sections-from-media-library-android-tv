@@ -115,6 +115,20 @@ class DetailActivity : FragmentActivity() {
         }
     }
 
+    /**
+     * The same green played bar as on the cards, along the bottom of the big picture, when the
+     * title is part watched (same position and rule as "Resume from").
+     */
+    private fun showPlayedBar() {
+        val poster = findViewById<ImageView>(R.id.poster) ?: return
+        val played = Format.playedFraction(this, item)
+        poster.foregroundGravity = android.view.Gravity.FILL
+        poster.foreground = if (played == null) null else CardOverlay(
+            null, played, Format.dp(this, 5).toFloat(),
+            androidx.core.content.ContextCompat.getColor(this, R.color.progress_bar),
+        )
+    }
+
     /** The Always show button, with the pushpin beside it while it's on. */
     private fun showKeep() {
         val kept = Hidden.isKept(this, item)
@@ -126,6 +140,7 @@ class DetailActivity : FragmentActivity() {
     override fun onResume() {
         super.onResume()
         showKeep()
+        showPlayedBar()
         val pos = Progress.position(this, item)
         val resume = Progress.canResume(this, item)
         play.text = if (resume) "Resume from ${Format.clock(pos)}" else "Play"

@@ -18,7 +18,10 @@ mode never writes anything. Hiding titles never changes the server.
 Channels already shows Personal Sections in its Apple TV and iOS apps. This app brings them to
 Android TV and Google TV, where the Channels app doesn't show them yet.
 
-It may also suit a Meta Quest headset, which runs sideloaded Android apps, if you want a simple way to watch your own media without the full Channels app. It hasn't been tested on a Quest yet: sideloading there needs developer mode, the app is built for a TV remote rather than Quest controllers, and sideloaded apps appear under Unknown Sources in the Quest library.
+It may also suit a Meta Quest headset, which runs sideloaded Android apps, if you want a simple
+way to watch your own media without the full Channels app. It hasn't been tested on a Quest yet:
+sideloading there needs developer mode, the app is built for a TV remote rather than Quest
+controllers, and sideloaded apps appear under Unknown Sources in the Quest library.
 
 ## Setting it up on another TV
 
@@ -165,7 +168,8 @@ Limits: search only covers what the rows load. Episodes inside a show are found 
   TV. In Shared mode it also picks up titles on home that the server says are part watched.
 - **Played bar:** every card for a part-watched movie, episode or video, on any row or page,
   has a thin green bar along the bottom of its picture, as wide as the share played (half
-  watched, half the width), like the Channels apps. It goes with the "x min left" line and uses
+  watched, half the width), like the Channels apps. The big picture on the title's own page has
+  the same bar. It goes with the "x min left" line and uses
   the same position. Watched titles and titles not started have no bar.
 - **Remove from Continue Watching:** press and hold Select on a card in that row. It takes the
   title off the row on this TV only. Its resume spot stays (Resume from still shows on its
