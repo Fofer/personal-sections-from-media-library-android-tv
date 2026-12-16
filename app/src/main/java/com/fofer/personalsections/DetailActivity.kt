@@ -207,7 +207,16 @@ class DetailActivity : FragmentActivity() {
     private fun showDates() {
         val dates = findViewById<TextView>(R.id.dates) ?: return
         val lines = ArrayList<String>()
-        if (Prefs.showDateAdded(this)) Format.dateAgo(item.createdAt).takeIf { it.isNotEmpty() }?.let { lines += "Added $it" }
+        val section = Prefs.sectionTitle(this).ifBlank { "this section" }
+        val inSection = Prefs.showDateInSection(this)
+        if (inSection) {
+            // When it came into this section here, which can be later than it reached Channels.
+            Format.dateAgo(FirstSeen.get(this, item)).takeIf { it.isNotEmpty() }?.let { lines += "Added to $section $it" }
+        }
+        // The library date, unless it's the same day as the section line just shown.
+        if (Prefs.showDateAdded(this) && (!inSection || FirstSeen.noticed(this, item))) {
+            Format.dateAgo(item.createdAt).takeIf { it.isNotEmpty() }?.let { lines += "Added to Channels $it" }
+        }
         if (item.kind.playable && Prefs.showLastWatched(this)) {
             Format.dateAgo(Progress.lastWatched(this, item)).takeIf { it.isNotEmpty() }?.let { lines += "Last watched $it" }
         }

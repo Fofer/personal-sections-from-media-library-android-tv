@@ -143,6 +143,9 @@ class SetupActivity : FragmentActivity() {
         val autoNext = findViewById<CheckBox>(R.id.auto_next)
         autoNext.isChecked = Prefs.autoNext(this)
         autoNext.setOnCheckedChangeListener { _, on -> Prefs.setAutoNext(this, on) }
+        val dateInSection = findViewById<CheckBox>(R.id.show_date_in_section)
+        dateInSection.isChecked = Prefs.showDateInSection(this)
+        dateInSection.setOnCheckedChangeListener { _, on -> Prefs.setShowDateInSection(this, on) }
         val dateAdded = findViewById<CheckBox>(R.id.show_date_added)
         dateAdded.isChecked = Prefs.showDateAdded(this)
         dateAdded.setOnCheckedChangeListener { _, on -> Prefs.setShowDateAdded(this, on) }

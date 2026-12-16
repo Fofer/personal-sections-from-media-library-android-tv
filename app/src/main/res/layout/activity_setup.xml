@@ -255,13 +255,23 @@
                 android:text="Title page" />
 
             <CheckBox
-                android:id="@+id/show_date_added"
+                android:id="@+id/show_date_in_section"
                 style="@style/CompactButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:buttonTint="@color/big_button_text"
                 android:paddingStart="8dp"
-                android:text="Show date added" />
+                android:text="Date added to section" />
+
+            <CheckBox
+                android:id="@+id/show_date_added"
+                style="@style/CompactButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:buttonTint="@color/big_button_text"
+                android:paddingStart="8dp"
+                android:text="Date added to library" />
 
             <CheckBox
                 android:id="@+id/show_last_watched"
@@ -271,7 +281,7 @@
                 android:layout_marginStart="12dp"
                 android:buttonTint="@color/big_button_text"
                 android:paddingStart="8dp"
-                android:text="Show last watched" />
+                android:text="Last watched" />
         </LinearLayout>
 
         <!-- Hiding titles: on this TV only, nothing changes on the server. -->

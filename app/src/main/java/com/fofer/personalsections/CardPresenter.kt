@@ -17,7 +17,11 @@ import coil.load
  * progress, and on the Continue Watching row ([continueRow]), Remove from Continue Watching.
  * A title set to Always show has a pushpin in its picture's top right corner.
  */
-class CardPresenter(private val continueRow: Boolean = false) : Presenter() {
+class CardPresenter(
+    private val continueRow: Boolean = false,
+    /** Home's rows under Continue Watching are drawn a bit smaller, so that row stands out. */
+    private val shrink: Float = 1f,
+) : Presenter() {
 
     companion object {
         /** Base size; Settings scales it (Small is half of this). */
@@ -46,7 +50,7 @@ class CardPresenter(private val continueRow: Boolean = false) : Presenter() {
         val card = viewHolder.view as ImageCardView
         val c = card.context
         val ph = ColorDrawable(ContextCompat.getColor(c, R.color.placeholder))
-        val scale = Prefs.cardScale(c)
+        val scale = Prefs.cardScale(c) * shrink
         fun px(v: Int) = Format.dp(c, (v * scale).toInt())
         when (item) {
             is LibraryItem -> {
@@ -168,7 +172,8 @@ class CardPresenter(private val continueRow: Boolean = false) : Presenter() {
         for (id in listOf(androidx.leanback.R.id.title_text, androidx.leanback.R.id.content_text)) {
             val t = card.findViewById<TextView>(id) ?: continue
             t.maxWidth = widthPx
-            t.maxLines = 1
+            // Smaller cards let a long title use a second line rather than cut it off.
+            t.maxLines = if (shrink < 1f && id == androidx.leanback.R.id.title_text) 2 else 1
             t.ellipsize = TextUtils.TruncateAt.END
         }
     }

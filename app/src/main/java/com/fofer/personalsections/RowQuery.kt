@@ -116,6 +116,7 @@ object RowQuery {
         watched: (LibraryItem) -> Boolean = { it.watched },
         lastWatched: (LibraryItem) -> Long = { it.lastWatchedAt },
         hidden: (LibraryItem) -> Boolean = { false },
+        added: (LibraryItem) -> Long = { it.createdAt },
     ): Result {
         val terms = parse(row.query)
         // Titles hidden on this TV are left out before the row's limit, so the row stays full.
@@ -124,7 +125,7 @@ object RowQuery {
         // [Inference] "forward" = newest first for dates, A to Z for titles.
         items = when (row.sortType) {
             "alpha" -> items.sortedBy { sortTitle(it.title) }
-            "date_added" -> items.sortedByDescending { it.createdAt }
+            "date_added" -> items.sortedByDescending(added)
             "date_updated" -> items.sortedByDescending { it.updatedAt }
             "date_released" -> items.sortedByDescending { it.releaseDate.ifBlank { it.releaseYear.toString() } }
             "date_watched" -> items.sortedByDescending { lastWatched(it) }

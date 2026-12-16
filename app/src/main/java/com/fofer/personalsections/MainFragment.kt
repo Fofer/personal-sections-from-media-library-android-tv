@@ -252,7 +252,7 @@ class MainFragment : BrowseSupportFragment() {
             val placeholder = listOf(ActionCard(Action.NONE, "Loading…", "One moment"))
             val now = jobs.filter { (name, _) -> name !in hiddenNames }
                 .map { (name, _) -> shown.firstOrNull { it.title == name } ?: RowData(name, placeholder) }
-            val withContinue = continueRow(c, now)?.let { listOf(it) + now } ?: now
+            val withContinue = topRows(c, now) + now
             if (withContinue.map { it.title } != shown.map { it.title }) render(withContinue)
         }
         val hiddenNow = mutableSetOf<String>()
@@ -300,13 +300,21 @@ class MainFragment : BrowseSupportFragment() {
         val firstError = results.firstNotNullOfOrNull { it.second }
         val anyLoaded = results.any { it.first != null && it.second == null }
         if (!anyLoaded && firstError != null) throw firstError
-        // Continue Watching goes first, right under Search.
-        return continueRow(c, out)?.let { listOf(it) + out } ?: out
+        // Continue Watching goes first, right under Search, then Just added.
+        return topRows(c, out) + out
+    }
+
+    /** Continue Watching and Just added, whichever have titles, for the top of home. */
+    private fun topRows(c: Context, rows: List<RowData>): List<RowData> {
+        val out = ArrayList<RowData>()
+        continueRow(c, rows)?.let { out += it }
+        Repo.justAdded(c).takeIf { it.isNotEmpty() }?.let { out += RowData(JustAdded.TITLE, it) }
+        return out
     }
 
     /** The Continue Watching row for these rows, or null when nothing is part watched. */
     private fun continueRow(c: Context, rows: List<RowData>): RowData? {
-        val onScreen = rows.filter { it.title != ContinueWatching.TITLE }
+        val onScreen = rows.filter { it.title != ContinueWatching.TITLE && it.title != JustAdded.TITLE }
             .flatMap { r -> r.items.filterIsInstance<LibraryItem>() }
         val items = ContinueWatching.items(c, onScreen)
         return if (items.isEmpty()) null else RowData(ContinueWatching.TITLE, items)
@@ -350,7 +358,7 @@ class MainFragment : BrowseSupportFragment() {
         } else {
             rowsAdapter.clear()
             rows.forEachIndexed { i, r ->
-                val a = ArrayObjectAdapter(CardPresenter(continueRow = r.title == ContinueWatching.TITLE))
+                val a = ArrayObjectAdapter(cardsFor(r.title))
                 a.addAll(0, r.items)
                 rowsAdapter.add(ListRow(HeaderItem(i.toLong(), r.title), a))
             }
@@ -371,6 +379,10 @@ class MainFragment : BrowseSupportFragment() {
         a.addAll(0, r.items)
         shown = shown.toMutableList().also { it[i] = r }
     }
+
+    /** Continue Watching at full size; the rows under it 15% smaller. */
+    private fun cardsFor(title: String): CardPresenter =
+        if (title == ContinueWatching.TITLE) CardPresenter(continueRow = true) else CardPresenter(shrink = 0.85f)
 
     /** Takes a row that turned out empty off the screen. */
     private fun removeRow(name: String) {

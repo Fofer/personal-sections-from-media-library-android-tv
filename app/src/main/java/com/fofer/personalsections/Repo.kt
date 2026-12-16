@@ -34,6 +34,20 @@ object Repo {
     private val memory = HashMap<String, Pair<Long, String>>()
     private val parsed = HashMap<String, Pair<String, Any>>()
 
+    /** Every title each row matched on its last load, for the Just added row. */
+    private val lastMatches = HashMap<String, List<LibraryItem>>()
+
+    /** Titles added to the section in the last [days] days (as noticed by this app), newest first. */
+    fun justAdded(c: Context, days: Int = JustAdded.DAYS): List<LibraryItem> {
+        val since = System.currentTimeMillis() - days * 86_400_000L
+        val hidden = Hidden.filter(c)
+        val all = synchronized(lastMatches) { lastMatches.values.flatten() }
+        return all.distinctBy { Hidden.key(it) }
+            .filter { FirstSeen.noticed(c, it) && FirstSeen.get(c, it) >= since && !hidden(it) }
+            .sortedByDescending { FirstSeen.get(c, it) }
+            .take(SeeAll.HOME_MAX)
+    }
+
     fun clear(c: Context) {
         synchronized(memory) { memory.clear(); parsed.clear() }
         cacheDir(c).listFiles()?.forEach { it.delete() }
@@ -165,7 +179,13 @@ object Repo {
             else -> return null
         }
         val hidden: (LibraryItem) -> Boolean = if (showHidden) { _ -> false } else Hidden.filter(c)
-        return RowQuery.run(all, row, full, { Progress.watched(c, it) }, { Progress.lastWatched(c, it) }, hidden)
+        val watched: (LibraryItem) -> Boolean = { Progress.watched(c, it) }
+        val lastWatched: (LibraryItem) -> Long = { Progress.lastWatched(c, it) }
+        // Note what's in the row now, from the server, so a title just added comes first.
+        val matches = RowQuery.run(all, row, true, watched, lastWatched).items
+        if (mode == Mode.NETWORK) FirstSeen.note(c, row, matches)
+        synchronized(lastMatches) { lastMatches[row.contentType + "|" + row.parentId + "|" + row.query] = matches }
+        return RowQuery.run(all, row, full, watched, lastWatched, hidden, { FirstSeen.get(c, it) })
     }
 
     /**
@@ -285,4 +305,10 @@ object Repo {
             else -> list
         }
     }
+}
+
+object JustAdded {
+    const val TITLE = "Just Added"
+    /** How long a title stays on the Just added row after it's added to the section. */
+    const val DAYS = 14
 }

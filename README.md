@@ -164,14 +164,33 @@ Each row on home shows its first 15 titles. When a row has more, it ends with a 
 
 Limits: search only covers what the rows load. Episodes inside a show are found only if a row lists those episodes. Cast names are matched only if the server sends them in the `cast` field (not yet confirmed on a real server).
 
+## Recently added
+
+The app keeps two "added" dates for each title:
+
+- **Added to Channels:** when the file reached Channels DVR (the server's `created_at`).
+- **Added to this section:** when the title came into the section on this TV (a tag or rule
+  added on the server). The first time a row loads, what's already in it gets its Channels
+  date, so nothing jumps around; anything that turns up after that gets the time the app
+  noticed it. Kept on the TV only.
+
+Home rows sorted by date added use the section date, so a title you just added comes first.
+See all offers both: **Recently added to this section** and **Recently added to Channels**.
+
+**Just Added** sits under Continue Watching: movies, shows and videos added to the section
+in the last 14 days, newest first, all in one row. It shows only when there's something new.
+
+## Home's card sizes
+
+Continue Watching keeps the size set in Settings. Just Added and the rows under it are drawn 15% smaller,
+with up to two lines for a long title, so Continue Watching stands out.
+
 ## A title's page
 
-- **Under the picture:** when the title was added to your library ("Added Dec 2, 2026 (2 weeks
-  ago)", from the server's `created_at`), and when it was last watched, if it has been. Each
-  can be turned off in Settings, under Title page (**Show date added**, **Show last watched**).
-- **Long descriptions:** when a description is cut off, press Up from the buttons to
-  highlight it and OK to read the whole text in a window. A description that fits can't be
-  selected.
+- **Under the picture:** when the title was added to this section ("Added to Harvey Dec 16,
+  2026 (today)"), when it reached Channels DVR ("Added to Channels ...", shown when that's an
+  earlier day), and when it was last watched. Each can be turned off in Settings, under Title
+  page: **Date added to section**, **Date added to library**, **Last watched**.
 - **Under the details:** up to 3 genres and up to 4 cast names, when the server sends them.
 - **Buttons:** Play (or Resume from) and Start over are big. Hide this title and **More
   options** are smaller. More options opens Always show, Remove from Continue Watching, Keep

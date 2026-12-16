@@ -13,7 +13,8 @@ object SeeAll {
     enum class Sort(val id: String, val label: String) {
         ROW("row", "Row order"),
         TITLE("title", "Title A–Z"),
-        ADDED("added", "Recently added"),
+        ADDED_SECTION("added_section", "Recently added to this section"),
+        ADDED("added", "Recently added to Channels"),
         RELEASED_NEW("released_new", "Release or air date, newest"),
         RELEASED_OLD("released_old", "Release or air date, oldest"),
         YEAR_NEW("year_new", "Year, newest"),
@@ -108,6 +109,7 @@ object SeeAll {
         filter: String,
         watched: (LibraryItem) -> Boolean,
         inProgress: (LibraryItem) -> Boolean,
+        addedToSection: (LibraryItem) -> Long = { it.createdAt },
     ): List<LibraryItem> {
         val kept = when {
             filter == UNWATCHED -> items.filter { !it.kind.playable || !watched(it) }
@@ -130,6 +132,7 @@ object SeeAll {
         return when (sort) {
             Sort.ROW -> kept
             Sort.TITLE -> kept.sortedBy { RowQuery.sortTitle(it.title + " " + it.episodeTitle) }
+            Sort.ADDED_SECTION -> kept.sortedByDescending(addedToSection)
             Sort.ADDED -> kept.sortedByDescending { it.createdAt }
             Sort.UPDATED -> kept.sortedByDescending { it.updatedAt }
             // Titles with no date go last either way.

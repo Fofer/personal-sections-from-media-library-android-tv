@@ -87,7 +87,11 @@ object Prefs {
     fun setAutoNext(c: Context, v: Boolean) { sp(c).edit().putBoolean("auto_next", v).apply() }
 
     /** Hide watched titles from home, See all and Search (on this TV only). */
-    /** Title page: show "Added ..." under the picture. */
+    /** Title page: show "Added to <section> ..." under the picture. */
+    fun showDateInSection(c: Context): Boolean = sp(c).getBoolean("show_date_in_section", true)
+    fun setShowDateInSection(c: Context, v: Boolean) { sp(c).edit().putBoolean("show_date_in_section", v).apply() }
+
+    /** Title page: show "Added to Channels ..." (the library date) under the picture. */
     fun showDateAdded(c: Context): Boolean = sp(c).getBoolean("show_date_added", true)
     fun setShowDateAdded(c: Context, v: Boolean) { sp(c).edit().putBoolean("show_date_added", v).apply() }
 
@@ -440,4 +444,47 @@ object NoContinue {
     /** The title page's button. */
     fun buttonLabel(c: Context, item: LibraryItem): String =
         "Keep out of Continue Watching: " + if (excluded(c, item)) "On" else "Off"
+}
+
+/**
+ * When this app first saw each title in the section, which is when it was added to the
+ * section here (a tag or rule on the server), not when the file reached Channels DVR.
+ * "Recently added" rows sort by this, so a title just added to the section comes first.
+ *
+ * The first time a row is loaded, its titles are recorded with their Channels "added" date,
+ * so the order of what was already there doesn't change. After that, anything new in the row
+ * is recorded with the time the app noticed it. On this TV only.
+ */
+object FirstSeen {
+    private fun sp(c: Context) = c.getSharedPreferences("first_seen", Context.MODE_PRIVATE)
+
+    /** Milliseconds; Channels may send seconds. */
+    private fun ms(v: Long): Long = if (v in 1 until 100_000_000_000L) v * 1000 else v
+
+    /** When the title was added to the section here, or its Channels date if not recorded. */
+    fun get(c: Context, item: LibraryItem): Long =
+        sp(c).getLong("t:" + Hidden.key(item), 0L).takeIf { it > 0 } ?: ms(item.createdAt)
+
+    /** Whether the date is the app's own (the title came in after its row was first loaded). */
+    fun noticed(c: Context, item: LibraryItem): Boolean =
+        sp(c).getLong("t:" + Hidden.key(item), 0L) > ms(item.createdAt) + 1000
+
+    /** Records any title in [items] not seen before in this row. */
+    @Synchronized
+    fun note(c: Context, row: SectionRow, items: List<LibraryItem>) {
+        val p = sp(c)
+        val rowKey = "row:" + row.contentType + "|" + row.parentId + "|" + row.query
+        val firstTime = !p.getBoolean(rowKey, false)
+        val now = System.currentTimeMillis()
+        val e = p.edit()
+        var changed = firstTime
+        for (item in items) {
+            val k = "t:" + Hidden.key(item)
+            if (p.contains(k)) continue
+            e.putLong(k, if (firstTime) ms(item.createdAt) else now)
+            changed = true
+        }
+        if (firstTime) e.putBoolean(rowKey, true)
+        if (changed) e.apply()
+    }
 }

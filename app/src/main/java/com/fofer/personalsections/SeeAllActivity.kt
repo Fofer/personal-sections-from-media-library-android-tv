@@ -177,7 +177,7 @@ class SeeAllFragment : VerticalGridSupportFragment() {
         applyJob = lifecycleScope.launch {
             val f = SeeAll.validFilter(filter, items)
             val list = withContext(Dispatchers.Default) {
-                SeeAll.apply(items, sort, f, { Progress.watched(c, it) }, { Progress.canResume(c, it) })
+                SeeAll.apply(items, sort, f, { Progress.watched(c, it) }, { Progress.canResume(c, it) }, { FirstSeen.get(c, it) })
             }
             filter = f
             show(list)
