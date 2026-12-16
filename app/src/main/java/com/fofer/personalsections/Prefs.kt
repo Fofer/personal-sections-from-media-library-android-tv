@@ -395,15 +395,15 @@ object Repeat {
 
 /**
  * "Keep out of Continue Watching" for one title, on this TV only. Off by default, except for a
- * title set to Loop until stopped, where it starts on so a fireplace or aquarium video doesn't
+ * title set to Repeat (any replay or loop), where it starts on so a fireplace or aquarium video doesn't
  * sit on that row. Either way it can be turned on or off on the title's page. Its resume spot,
  * its played bar and anything on the server stay as they are.
  */
 object NoContinue {
     private fun sp(c: Context) = c.getSharedPreferences("no_continue", Context.MODE_PRIVATE)
 
-    /** What it is when nobody has chosen: on only for a title set to loop. */
-    fun default(c: Context, item: LibraryItem): Boolean = Repeat.get(c, item) == Repeat.FOREVER
+    /** What it is when nobody has chosen: on for any title set to Repeat. */
+    fun default(c: Context, item: LibraryItem): Boolean = Repeat.get(c, item) != Repeat.OFF
 
     /** True when Continue Watching should leave this title out. */
     fun excluded(c: Context, item: LibraryItem): Boolean {

@@ -35,6 +35,8 @@ class DetailActivity : FragmentActivity() {
     private lateinit var keep: Button
     private lateinit var repeat: Button
     private lateinit var noContinue: Button
+    private lateinit var more: Button
+    private lateinit var extras: View
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -110,6 +112,9 @@ class DetailActivity : FragmentActivity() {
         progress = findViewById(R.id.progress)
         startOver.setOnClickListener { PlayerActivity.start(this, item, 0.0) }
         findViewById<Button>(R.id.hide).setOnClickListener { askToHide(this, item) { finish() } }
+        more = findViewById(R.id.more)
+        extras = findViewById(R.id.extras)
+        more.setOnClickListener { setExtras(extras.visibility != View.VISIBLE) }
         keep = findViewById(R.id.keep)
         keep.setOnClickListener {
             toggleKeep(this, item)
@@ -127,6 +132,21 @@ class DetailActivity : FragmentActivity() {
         repeat.visibility = if (Playback.isStrmLink(item)) View.GONE else View.VISIBLE
         repeat.compoundDrawableTintList = repeat.textColors
         repeat.setOnClickListener { askRepeat(this, item) { showRepeat(); showNoContinue() } }
+    }
+
+    /**
+     * Opens or closes the extra settings (Always show, Keep out of Continue Watching, Repeat).
+     * Closed each time the page opens, so the page stays tidy.
+     */
+    private fun setExtras(open: Boolean) {
+        extras.visibility = if (open) View.VISIBLE else View.GONE
+        more.text = if (open) "Fewer options \u25B4" else "More options \u25BE"
+        // Give the description its room back, then shorten it again only if the buttons need it.
+        val row = findViewById<android.widget.LinearLayout>(R.id.buttons)
+        findViewById<TextView>(R.id.summary).maxLines =
+            if (row.orientation == android.widget.LinearLayout.VERTICAL) 4 else 6
+        fitHeight()
+        if (open) keep.requestFocus() else more.requestFocus()
     }
 
     /** The Continue Watching button, saying whether this title stays off that row. */
@@ -184,6 +204,10 @@ class DetailActivity : FragmentActivity() {
             else -> progress.visibility = View.GONE
         }
         play.requestFocus()
+        if (extras.visibility == View.VISIBLE) {
+            extras.visibility = View.GONE
+            more.text = "More options \u25BE"
+        }
         fitButtons()
         fitHeight()
     }

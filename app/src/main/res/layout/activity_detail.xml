@@ -101,43 +101,67 @@
                     android:visibility="gone" />
             </LinearLayout>
 
-            <!-- Hides the title on this TV only. Settings > Hidden titles brings it back. -->
-            <Button
-                android:id="@+id/hide"
-                style="@style/CompactButton"
+            <!-- Hide this title, and More options, which opens the extra settings below. -->
+            <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:text="Hide this title" />
+                android:orientation="horizontal">
 
-            <!-- Always show: stays on screen when watched, even with Hide watched titles on. -->
-            <Button
-                android:id="@+id/keep"
-                style="@style/CompactButton"
+                <!-- Hides the title on this TV only. Settings > Hidden titles brings it back. -->
+                <Button
+                    android:id="@+id/hide"
+                    style="@style/CompactButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Hide this title" />
+
+                <Button
+                    android:id="@+id/more"
+                    style="@style/CompactButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:text="More options ▾" />
+            </LinearLayout>
+
+            <!-- The extras, closed each time the page opens. -->
+            <LinearLayout
+                android:id="@+id/extras"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="Always show, even when watched" />
+                android:orientation="vertical"
+                android:visibility="gone">
 
-            <!-- Keep out of Continue Watching: off by default, on by default for titles set to Loop. -->
-            <Button
-                android:id="@+id/no_continue"
-                style="@style/CompactButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="Keep out of Continue Watching: Off" />
+                <!-- Always show: stays on screen when watched, even with Hide watched titles on. -->
+                <Button
+                    android:id="@+id/keep"
+                    style="@style/CompactButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="Always show, even when watched" />
 
-            <!-- Repeat: off, replay once, twice or 3 times, or loop until stopped. The player's gear has it too. -->
-            <Button
-                android:id="@+id/repeat"
-                style="@style/CompactButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:drawableStart="@drawable/ic_repeat"
-                android:drawablePadding="8dp"
-                android:text="Repeat: Off" />
+                <!-- Keep out of Continue Watching: off by default, on by default for titles set to Repeat. -->
+                <Button
+                    android:id="@+id/no_continue"
+                    style="@style/CompactButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="Keep out of Continue Watching: Off" />
+
+                <!-- Repeat: off, replay once, twice or 3 times, or loop until stopped. The player's gear has it too. -->
+                <Button
+                    android:id="@+id/repeat"
+                    style="@style/CompactButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:drawableStart="@drawable/ic_repeat"
+                    android:drawablePadding="8dp"
+                    android:text="Repeat: Off" />
+            </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 </FrameLayout>

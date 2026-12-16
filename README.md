@@ -174,9 +174,10 @@ Limits: search only covers what the rows load. Episodes inside a show are found 
 - **Remove from Continue Watching:** press and hold Select on a card in that row. It takes the
   title off the row on this TV only. Its resume spot stays (Resume from still shows on its
   page), and nothing changes on the server. Playing it again later puts it back on the row.
-- **Keep out of Continue Watching:** a button on a movie, episode or video's own page, reading
-  On or Off. It's Off by default, except for a title set to **Loop until stopped**, where it
-  turns On by itself so a fireplace or aquarium video doesn't sit on the row. Either way,
+- **Keep out of Continue Watching:** a button under **More options** on a movie, episode or
+  video's own page, reading
+  On or Off. It's Off by default, except for a title set to **Repeat** (any replay or loop),
+  where it turns On by itself so a fireplace or aquarium video doesn't sit on the row. Either way,
   select it to switch. While On, the title never shows on the row on this TV, even after it's
   played again. Resume from, the played bar and the server's progress don't change. The code is
   `NoContinue` in `Prefs.kt`.
@@ -218,11 +219,11 @@ Set it in either place:
 - **While it plays:** bring up the controls and select the **gear**. It lists Captions, then
   Speed, then Audio (only when a video has more than one audio track), and Repeat last, with how
   many replays are left. A remote with a Menu key opens the same list.
-- **On the title's page:** the last button, **Repeat**, says what it's set to. Select it to
+- **On the title's page:** select **More options**, then **Repeat**. It says what it's set to. Select it to
   change it or turn it off.
 
 The choice is remembered for that title on this TV, so a video set to loop keeps looping the
-next time it's played, until it's set back to Off. A title set to Loop until stopped stays off
+next time it's played, until it's set back to Off. A title set to Repeat stays off
 Continue Watching unless that is turned off on its page. While it repeats, the next episode's
 countdown doesn't show, the title isn't marked watched until the last play ends, and the app
 keeps the screen on. It stops if the TV itself goes to sleep or is turned off. Nothing is
@@ -255,7 +256,7 @@ apps still show everything.
   seasons or videos, so the page's title has room at the top.
 - Every Hide asks first, and names the title (for a video, the video's own name).
 - **Hide watched titles** in Settings hides what's watched, as the Resume progress setting sees it.
-- **Always show, even when watched** (in the press-and-hold menu, on a title's page, and as a
+- **Always show, even when watched** (in the press-and-hold menu, on a title's page under More options, and as a
   card at the end of a show's, season's or video group's page) keeps a title on screen after
   it's watched, for something he likes to rewatch, like a concert. On a show, season or video
   group it covers everything inside. The same spot reads **Stop always showing** (or **Always
