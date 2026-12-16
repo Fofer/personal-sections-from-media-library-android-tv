@@ -281,14 +281,6 @@ It uses the broadcasts Tailscale's Android app accepts from automation apps like
 not an official API page. Tailscale has to be signed in on the TV, and Android's VPN permission
 has to have been allowed once by opening Tailscale and connecting by hand.
 
-## Icon
-
-An original design: six book spines on a shelf (yellow, green, teal, mauve, coral and
-periwinkle, the last one leaning) on dark navy. The TV banner is `res/drawable-xhdpi/banner.png` (320x180 dp, graphic and name). The
-launcher icon is adaptive (`mipmap-anydpi-v26`, vector foreground and gradient background),
-with PNG copies in the `mipmap-*` folders for older launchers.
-`tools/make_icon.py` (Python with Pillow) redraws all of them.
-
 ## Privacy
 
 The app talks only to the server address you type. It sends nothing anywhere else and
