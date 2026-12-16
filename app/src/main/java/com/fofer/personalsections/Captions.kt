@@ -21,8 +21,12 @@ import androidx.media3.extractor.text.SubtitleParser
  * player's own HLS reader assumes CC1 when the playlist says nothing, but finds none when the
  * playlist says CLOSED-CAPTIONS=NONE or the segments are fragmented MP4. The plain stream.mpg
  * reader only looks when the stream's tables declare captions.
- * [Inference] One of those is why every recording said "No captions"; which one wasn't
- * checked against a real server playlist.
+ * The player also lists an HLS video's tracks straight from the playlist when the playlist
+ * names its codecs ("chunkless preparation"), and then shows captions only if the playlist
+ * declares them. Forcing CC1 here wasn't enough on its own (still "No captions" on the TV),
+ * so PlayerActivity turns chunkless preparation off and the player lists the tracks it finds
+ * in the first segment. [Inference] from Media3 1.5.1's HlsMediaPeriod; not yet checked
+ * against the server's playlist.
  *
  * These factories make the player look for CC1 in every video. A video with no captions
  * then shows a CC track that stays blank, so the button can no longer say ahead of time

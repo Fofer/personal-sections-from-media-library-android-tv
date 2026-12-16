@@ -208,8 +208,12 @@ class PlayerActivity : FragmentActivity() {
         val mediaItem = b.build()
         if (mimeType == MimeTypes.APPLICATION_M3U8) {
             // HLS reads with Captions.hlsExtractors(), so a recording's captions are found.
+            // Chunkless preparation is off: with it on, the player lists only the tracks the
+            // playlist names, and a playlist that names no captions hides the CC track the
+            // video carries. Off, it reads the first segment and lists what is really there.
             @Suppress("DEPRECATION")
             val hls = HlsMediaSource.Factory(dataSource)
+                .setAllowChunklessPreparation(false)
                 .setExtractorFactory(Captions.hlsExtractors())
                 .experimentalParseSubtitlesDuringExtraction(true)
             p.setMediaSource(hls.createMediaSource(mediaItem), startMs)

@@ -15,7 +15,7 @@ and only in the "Shared with Channels" Resume progress mode: where a title was s
 whether it was finished, so the Channels apps pick up from the same spot. "This TV only"
 mode never writes anything. Hiding titles never changes the server.
 
-## Setting it up on a friend's TV
+## Setting it up on another TV
 
 You need: a Google TV or Android TV (Android 8 or newer), a Mac or PC with `adb`
 (Android platform tools), and the `MediaLibrary-PersonalSection.apk` file.
@@ -204,7 +204,6 @@ apps still show everything.
   TV's own mark still works.
 - Press and hold Select on a card (long press). Some remotes may not send a long press.
 - Hiding a whole season, and Always show on shows, seasons, video groups and titles.
-- Turning Tailscale off after leaving the app, now as a WorkManager job.
 - Each new build's data code is compiled and checked against a fake server first; the
   screens first compile on your machine.
 - Video groups, single video group rows, collections and the `GroupID=` rule.
@@ -222,7 +221,8 @@ apps still show everything.
 - An `https://` server address (no port is added for https).
 - Captions in recordings. Broadcast captions (CEA-608) ride inside the video, and the player
   only looks for them where the stream says they're there, so earlier builds said "No captions"
-  on every recording. The player now always looks for caption channel 1 (`Captions.kt`). The
+  on every recording. The player now always looks for caption channel 1 (`Captions.kt`) and
+  reads the first segment to list a video's tracks, instead of trusting the playlist's list. The
   catch: a video with no captions shows "Captions off" or "Captions on" with nothing on screen,
   because the button can't tell ahead of time.
 - Moving Up from the player controls to the Captions button.

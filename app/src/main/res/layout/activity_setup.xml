@@ -234,7 +234,9 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:paddingStart="150dp"
-            android:text="Titles marked Always show stay on screen even when watched. Press and hold a title to mark it. On a show or video group, it covers everything inside." />
+            android:textColor="#FFFFFF"
+            android:lineSpacingExtra="2dp"
+            android:text="Hide watched titles takes a title off the screens once it has been watched. Shows and other titles can be protected from this: press and hold a show, season, movie, video or video group and choose &quot;Always show, even when watched&quot;. On a show or video group, that covers every episode or video inside. Titles hidden by hand stay hidden." />
 
         <!-- Shown only when the Tailscale app is installed. -->
         <LinearLayout
