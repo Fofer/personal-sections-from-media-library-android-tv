@@ -1,0 +1,204 @@
+package com.fofer.personalsections
+
+import android.content.Context
+
+object Prefs {
+    const val DEFAULT_PORT = 8089
+
+    private fun sp(c: Context) = c.getSharedPreferences("settings", Context.MODE_PRIVATE)
+
+    const val MULTI_TITLE = "Selected Personal Sections"
+
+    /** Empty until setup has run. */
+    fun server(c: Context): String = (sp(c).getString("server", "") ?: "").trim().trimEnd('/')
+
+    /**
+     * The chosen sections, in the order saved. Older builds kept one section under
+     * "section"; that one is read as a list of one.
+     */
+    fun sectionIds(c: Context): List<String> {
+        val p = sp(c)
+        val raw = p.getString("sections", null) ?: p.getString("section", "") ?: ""
+        return parseIds(raw)
+    }
+
+    /** Title for home before the server answers. */
+    fun sectionTitle(c: Context): String = sp(c).getString("section_title", "") ?: ""
+
+    /** "27, 28,27" -> [27, 28]. Blanks and repeats dropped. Any number of sections. */
+    fun parseIds(raw: String): List<String> =
+        raw.split(',').map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+
+    /** One section: its own name. More than one: "Selected Personal Sections". */
+    fun titleFor(titles: List<String>): String = when {
+        titles.size == 1 -> titles[0]
+        titles.size > 1 -> MULTI_TITLE
+        else -> ""
+    }
+
+    /** Card size: 0 = Small (half the base size), 1 = Medium (Small x 1.35), 2 = Large (Medium x 1.35). */
+    fun cardSize(c: Context): Int = sp(c).getInt("card_size", 0).coerceIn(0, 2)
+    fun setCardSize(c: Context, size: Int) { sp(c).edit().putInt("card_size", size.coerceIn(0, 2)).apply() }
+    fun cardScale(c: Context): Float = when (cardSize(c)) { 2 -> 0.5f * 1.35f * 1.35f; 1 -> 0.5f * 1.35f; else -> 0.5f }
+    val CARD_SIZE_NAMES = listOf("Small", "Medium", "Large")
+
+    /** Episode order when a show hasn't been flipped on its own: false = oldest first. */
+    fun newestFirstDefault(c: Context): Boolean = sp(c).getBoolean("episodes_newest", false)
+    fun setNewestFirstDefault(c: Context, v: Boolean) { sp(c).edit().putBoolean("episodes_newest", v).apply() }
+
+    /** A show's own order once it's been flipped on screen; otherwise the Settings default. */
+    fun newestFirst(c: Context, showId: String): Boolean {
+        val p = sp(c)
+        val k = "order_$showId"
+        return if (showId.isNotBlank() && p.contains(k)) p.getBoolean(k, false) else newestFirstDefault(c)
+    }
+    fun setNewestFirst(c: Context, showId: String, v: Boolean) {
+        if (showId.isNotBlank()) sp(c).edit().putBoolean("order_$showId", v).apply()
+    }
+
+    /**
+     * Resume progress: "shared" reads the server's resume points and watched marks (other
+     * Channels apps' progress shows here); "device" keeps this TV's own, and ignores the server's.
+     */
+    const val RESUME_SHARED = "shared"
+    const val RESUME_DEVICE = "device"
+    fun resumeMode(c: Context): String =
+        if (sp(c).getString("resume_mode", RESUME_SHARED) == RESUME_DEVICE) RESUME_DEVICE else RESUME_SHARED
+    fun setResumeMode(c: Context, v: String) { sp(c).edit().putString("resume_mode", v).apply() }
+
+    /** Captions on whenever a video starts. Off unless ticked. */
+    fun captionsOn(c: Context): Boolean = sp(c).getBoolean("captions_on", false)
+    fun setCaptionsOn(c: Context, v: Boolean) { sp(c).edit().putBoolean("captions_on", v).apply() }
+
+    /** Play the next episode after a countdown. On unless unticked. */
+    fun autoNext(c: Context): Boolean = sp(c).getBoolean("auto_next", true)
+    fun setAutoNext(c: Context, v: Boolean) { sp(c).edit().putBoolean("auto_next", v).apply() }
+
+    /** Hide watched titles from home, See all and Search (on this TV only). */
+    fun hideWatched(c: Context): Boolean = sp(c).getBoolean("hide_watched", false)
+    fun setHideWatched(c: Context, v: Boolean) {
+        sp(c).edit().putBoolean("hide_watched", v).apply()
+        Hidden.changed()
+    }
+
+    /** Text size: 0 = Small, 1 = Medium (default), 2 = Large. Scales every screen's text. */
+    fun textSize(c: Context): Int = sp(c).getInt("text_size", 1).coerceIn(0, 2)
+    fun setTextSize(c: Context, v: Int) { sp(c).edit().putInt("text_size", v.coerceIn(0, 2)).apply() }
+    fun textScale(c: Context): Float = TEXT_SCALES[textSize(c)]
+    val TEXT_SCALES = listOf(0.85f, 1.0f, 1.18f)
+    val TEXT_SIZE_NAMES = listOf("Small", "Medium", "Large")
+
+    /** "Turn Tailscale on while using this app": off unless ticked in Settings. */
+    fun autoTailscale(c: Context): Boolean = sp(c).getBoolean("auto_tailscale", false)
+    fun setAutoTailscale(c: Context, v: Boolean) { sp(c).edit().putBoolean("auto_tailscale", v).apply() }
+
+    /** True only while Tailscale is on because this app turned it on, so the app turns it off again on leaving. */
+    fun tailscaleByApp(c: Context): Boolean = sp(c).getBoolean("tailscale_by_app", false)
+    fun setTailscaleByApp(c: Context, v: Boolean) { sp(c).edit().putBoolean("tailscale_by_app", v).apply() }
+
+    /** See all page: the sort and filter last picked for a row ([key] from SeeAll.prefKey). */
+    fun seeAllSort(c: Context, key: String): String = sp(c).getString("sa_sort_$key", "") ?: ""
+    fun seeAllFilter(c: Context, key: String): String = sp(c).getString("sa_filter_$key", "") ?: ""
+    fun setSeeAll(c: Context, key: String, sort: String, filter: String) {
+        sp(c).edit().putString("sa_sort_$key", sort).putString("sa_filter_$key", filter).apply()
+    }
+
+    fun isSetUp(c: Context) = server(c).isNotEmpty() && sectionIds(c).isNotEmpty()
+
+    fun save(c: Context, server: String, sectionIds: List<String>, title: String = "") {
+        sp(c).edit()
+            .putString("server", normalizeServer(server))
+            .putString("sections", parseIds(sectionIds.joinToString(",")).joinToString(","))
+            .remove("section")
+            .putString("section_title", title)
+            .apply()
+    }
+
+    /** Changes whenever the server, the chosen sections or the Resume progress setting change, so home reloads. */
+    fun key(c: Context): String = server(c) + "#" + sectionIds(c).joinToString(",") + "#" + resumeMode(c)
+
+    /**
+     * "100.1.2.3" -> "http://100.1.2.3:8089". Keeps a scheme, port or path that was typed.
+     * An https address with no port is left alone (port 443).
+     */
+    fun normalizeServer(input: String): String {
+        var s = input.trim().trimEnd('/')
+        if (s.isEmpty()) return ""
+        if (!s.contains("://")) s = "http://$s"
+        val scheme = s.substringBefore("://")
+        val rest = s.substringAfter("://")
+        val host = rest.substringBefore('/')
+        val path = rest.removePrefix(host)
+        val hostPort = if (host.contains(':') || host.isEmpty() || scheme == "https") host else "$host:$DEFAULT_PORT"
+        return "$scheme://$hostPort$path".trimEnd('/')
+    }
+}
+
+/**
+ * Resume points and watched marks.
+ *
+ * "This TV only" (Prefs.RESUME_DEVICE): only what was watched on this TV counts. The server's
+ * playback_time, watched and last_watched_at are ignored, so someone else's viewing on the
+ * same server never shows here. Kept in their own store, apart from the shared mode's.
+ *
+ * "Shared with Channels" (Prefs.RESUME_SHARED): the server's values count, and so does what
+ * was watched on this TV. When both have a value, the newer one wins. This app does not
+ * write progress back to the server (no confirmed call for it yet), so other Channels apps
+ * don't see what was watched here.
+ */
+object Progress {
+    fun shared(c: Context) = Prefs.resumeMode(c) == Prefs.RESUME_SHARED
+
+    private fun sp(c: Context) =
+        c.getSharedPreferences(if (shared(c)) "progress" else "progress_device", Context.MODE_PRIVATE)
+
+    /** Server times may be seconds or milliseconds; this makes them milliseconds. */
+    fun serverMs(v: Long): Long = if (v in 1 until 100_000_000_000L) v * 1000 else v
+
+    /** In shared mode, this TV's mark counts only when it's at least as new as the server's last watch. */
+    private fun localCounts(c: Context, p: android.content.SharedPreferences, id: String, serverLast: Long): Boolean =
+        !shared(c) || p.getLong("t_$id", 0L) >= serverMs(serverLast)
+
+    fun position(c: Context, item: LibraryItem): Double {
+        val p = sp(c)
+        val k = "pos_${item.id}"
+        if (p.contains(k) && localCounts(c, p, item.id, item.lastWatchedAt)) return p.getLong(k, 0L).toDouble()
+        return if (shared(c)) item.playbackTimeSec else 0.0
+    }
+
+    fun watched(c: Context, item: LibraryItem): Boolean {
+        val p = sp(c)
+        val k = "w_${item.id}"
+        if (p.contains(k) && localCounts(c, p, item.id, item.lastWatchedAt)) return p.getBoolean(k, false)
+        return shared(c) && item.watched
+    }
+
+    /** Watched mark by id alone, for counting a season's episodes. */
+    fun watched(c: Context, id: String, serverWatched: Boolean): Boolean {
+        val p = sp(c)
+        return if (p.contains("w_$id")) p.getBoolean("w_$id", false) else shared(c) && serverWatched
+    }
+
+    /** When it was last watched, in epoch milliseconds (0 = never), for "Recently watched" order. */
+    fun lastWatched(c: Context, item: LibraryItem): Long {
+        val local = sp(c).getLong("t_${item.id}", 0L)
+        return if (shared(c)) maxOf(local, serverMs(item.lastWatchedAt)) else local
+    }
+
+    fun save(c: Context, item: LibraryItem, positionSec: Long, watched: Boolean) {
+        sp(c).edit()
+            .putLong("pos_${item.id}", if (watched) 0L else positionSec)
+            .putBoolean("w_${item.id}", watched)
+            .putLong("t_${item.id}", System.currentTimeMillis())
+            .apply()
+        ContinueWatching.record(c, item, watched)
+        // With "Hide watched titles" on, a title just finished leaves home on the way back.
+        if (watched && Prefs.hideWatched(c)) Hidden.changed()
+    }
+
+    fun canResume(c: Context, item: LibraryItem): Boolean {
+        val pos = position(c, item)
+        return !watched(c, item) && pos >= 60 &&
+            (item.durationSec <= 0 || pos < item.durationSec - 60)
+    }
+}

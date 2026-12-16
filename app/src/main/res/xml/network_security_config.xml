@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Channels DVR serves plain HTTP on port 8089 over Tailscale. The server
+     address can be changed in Settings, so cleartext is allowed for any host. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

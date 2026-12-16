@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand">#1E3A5F</color>
+    <color name="screen_bg">#0E1621</color>
+    <color name="card_bg">#263445</color>
+    <color name="placeholder">#33475E</color>
+    <color name="info_text">#B0BEC5</color>
+    <color name="accent_text">#FFD54F</color>
+    <!-- Stream link notices: yellow so they stand apart from the description. -->
+    <color name="link_warning">#FFD54F</color>
+</resources>

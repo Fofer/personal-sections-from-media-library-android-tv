@@ -1,0 +1,149 @@
+package com.fofer.personalsections
+
+import android.content.Context
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import kotlin.math.roundToInt
+
+object Format {
+    fun duration(sec: Double): String {
+        val m = (sec / 60.0).roundToInt().coerceAtLeast(1)
+        return if (m >= 60) "${m / 60}h ${m % 60}m" else "${m}m"
+    }
+
+    /** "Show name · S2 E3 · Episode title", for the Up next box. */
+    fun episodeLabel(item: LibraryItem): String {
+        val num = when {
+            item.season > 0 && item.episode > 0 -> "S${item.season} E${item.episode}"
+            item.episode > 0 -> "E${item.episode}"
+            else -> ""
+        }
+        return listOf(item.title, num, item.episodeTitle).filter { it.isNotBlank() }.joinToString(" · ")
+    }
+
+    fun clock(sec: Double): String {
+        val t = sec.toLong().coerceAtLeast(0L)
+        val h = t / 3600
+        val m = (t % 3600) / 60
+        val s = t % 60
+        return if (h > 0) String.format("%d:%02d:%02d", h, m, s) else String.format("%d:%02d", m, s)
+    }
+
+    fun dp(c: Context, v: Int): Int = (v * c.resources.displayMetrics.density).roundToInt()
+
+    private fun plural(n: Int, one: String, many: String) = if (n == 1) "1 $one" else "$n $many"
+
+    /** Main line on a card. */
+    fun cardTitle(item: LibraryItem): String = when (item.kind) {
+        Kind.EPISODE -> {
+            val num = seasonEpisode(item)
+            listOf(num, item.episodeTitle).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { item.title }
+        }
+        Kind.VIDEO -> item.episodeTitle.ifBlank { item.title }
+        else -> item.title
+    }
+
+    /** Second line on a stream link card: the label, and the air date for an episode. */
+    fun linkDetail(item: LibraryItem): String =
+        listOf(Playback.STRMLINK_LABEL, if (item.kind == Kind.EPISODE) airDate(item) else "")
+            .filter { it.isNotBlank() }.joinToString(" · ")
+
+    /** Second line on a card. */
+    fun cardDetail(c: Context, item: LibraryItem): String {
+        when (item.kind) {
+            Kind.SHOW -> return plural(item.count, "episode", "episodes")
+            Kind.GROUP -> return plural(item.count, "video", "videos")
+            Kind.COLLECTION -> return plural(item.count, "title", "titles")
+            Kind.SEASON -> {
+                val n = item.childIds.size
+                val seen = item.childIds.count { Progress.watched(c, it, it in item.serverWatchedIds) }
+                val eps = plural(n, "episode", "episodes")
+                return when {
+                    seen == 0 -> eps
+                    seen == n -> "$eps · all watched"
+                    else -> "$eps · $seen watched"
+                }
+            }
+            else -> {}
+        }
+        if (Playback.isStrmLink(item)) return linkDetail(item)
+        if (item.kind == Kind.EPISODE) {
+            val date = airDate(item)
+            val pos = Progress.position(c, item)
+            val state = when {
+                Progress.watched(c, item) -> "Watched ✓"
+                Progress.canResume(c, item) && item.durationSec > pos -> "${duration(item.durationSec - pos)} left"
+                item.durationSec > 0 -> duration(item.durationSec)
+                else -> ""
+            }
+            return listOf(date, state).filter { it.isNotBlank() }.joinToString(" · ")
+        }
+        val pos = Progress.position(c, item)
+        return when {
+            Progress.watched(c, item) -> "Watched ✓"
+            Progress.canResume(c, item) && item.durationSec > pos -> "${duration(item.durationSec - pos)} left"
+            item.kind == Kind.EPISODE || item.kind == Kind.VIDEO ->
+                if (item.durationSec > 0) duration(item.durationSec) else ""
+            else -> {
+                val year = item.releaseYear.takeIf { it > 0 && !item.title.contains(it.toString()) }?.toString()
+                val len = item.durationSec.takeIf { it > 0 }?.let { duration(it) }
+                listOfNotNull(year, len).joinToString(" · ")
+            }
+        }
+    }
+
+    /** "S6 E3", "Special 2", "E4", or "" when the server gave no numbers. */
+    fun seasonEpisode(item: LibraryItem): String = when {
+        item.season > 0 && item.episode > 0 -> "S${item.season} E${item.episode}"
+        item.season > 0 -> "S${item.season}"
+        item.season == 0 && item.episode > 0 -> "Special ${item.episode}"
+        item.episode > 0 -> "E${item.episode}"
+        else -> ""
+    }
+
+    /** "Sep 24, 2009" from an episode's air date, or "" if it can't be read. */
+    fun airDate(item: LibraryItem): String {
+        val d = parseDate(item.airDate) ?: return ""
+        return d.format(DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.getDefault()))
+    }
+
+    /** Reads "2009-09-24", "2009-09-24T20:00:00Z", or epoch seconds or milliseconds. */
+    fun parseDate(raw: String): LocalDate? {
+        val s = raw.trim()
+        if (s.isEmpty()) return null
+        if (s.all { it.isDigit() }) {
+            // Short numbers (a bare year, an episode count) aren't timestamps.
+            if (s.length < 9) return null
+            val n = s.toLongOrNull() ?: return null
+            val ms = if (n > 100_000_000_000L) n else n * 1000
+            return Instant.ofEpochMilli(ms).atZone(ZoneOffset.UTC).toLocalDate().takeIf { it.year in 1900..2100 }
+        }
+        if (s.length < 10) return null
+        return try {
+            LocalDate.parse(s.substring(0, 10)).takeIf { it.year in 1900..2100 }
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    /** Emoji for a Personal Section's icon name. */
+    fun sectionIcon(icon: String): String {
+        val i = icon.lowercase()
+        return when {
+            "book" in i || "library" in i -> "📚"
+            "film" in i || "movie" in i || "popcorn" in i || "clapper" in i -> "🎬"
+            "tv" in i || "television" in i -> "📺"
+            "star" in i -> "⭐"
+            "heart" in i -> "❤️"
+            "music" in i || "note" in i -> "🎵"
+            "sport" in i || "trophy" in i || "ball" in i -> "🏆"
+            "kid" in i || "child" in i || "teddy" in i -> "🧸"
+            "theater" in i || "theatre" in i || "mask" in i -> "🎭"
+            "news" in i || "paper" in i -> "📰"
+            else -> "📁"
+        }
+    }
+}
